@@ -9,6 +9,8 @@ export interface BrandProps {
   showText?: boolean;
   tone?: 'dark' | 'light' | 'gold';
   style?: StyleProp<ViewStyle>;
+  height?: number;
+  size?: number;
 }
 
 export function Brand({
@@ -17,6 +19,8 @@ export function Brand({
   showText = true,
   tone = 'dark',
   style,
+  height,
+  size,
 }: BrandProps) {
   const router = useRouter();
 
@@ -28,6 +32,9 @@ export function Brand({
     }
   };
 
+  const resolvedHeight = height ?? (compact ? 36 : 46);
+  const resolvedSize = size ?? (compact ? 36 : 48);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,12 +45,12 @@ export function Brand({
       {showText ? (
         <BrandLogo
           tone={tone}
-          height={compact ? 32 : 40}
+          height={resolvedHeight}
         />
       ) : (
         <LogoBadge
           detail="simple"
-          size={compact ? 32 : 42}
+          size={resolvedSize}
         />
       )}
     </Pressable>

@@ -84,6 +84,25 @@ export default function MenuScreen() {
         </View>
       ) : null}
 
+      {/* Royal Header Section matching Web */}
+      <View style={{ alignItems: 'center', paddingTop: 14, paddingBottom: 4 }}>
+        <Text style={{ color: colors.gold, fontSize: 10, fontWeight: '800', letterSpacing: 2, marginBottom: 3 }}>
+          AUTHENTIC ANDHRA DUM
+        </Text>
+        <Text style={{ color: colors.text, fontSize: 22, fontWeight: '900', letterSpacing: 0.5 }}>
+          {tableId ? 'Order for Table' : 'Our Royal Menu'}
+        </Text>
+        <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
+          {tableId ? 'Dishes dispatch directly to the kitchen master chefs.' : 'A perfect blend of tradition and heirloom taste'}
+        </Text>
+        {/* Royal Ornamental Divider matching Web */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, marginBottom: 4 }}>
+          <View style={{ height: 1, width: 32, backgroundColor: colors.gold, opacity: 0.7 }} />
+          <Ionicons name="sparkles" size={10} color={colors.gold} />
+          <View style={{ height: 1, width: 32, backgroundColor: colors.gold, opacity: 0.7 }} />
+        </View>
+      </View>
+
       {/* Search Input Bar */}
       <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 }}>
         <View

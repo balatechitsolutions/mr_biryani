@@ -33,6 +33,7 @@ import {
   sessionSchema,
   tokenResponseSchema,
 } from './contracts';
+export type { InventoryItem } from './contracts';
 import { z } from 'zod';
 
 // Thin, typed endpoint functions. Each response is validated against its contract.
@@ -70,37 +71,14 @@ export const orderApi = {
     }
   },
 
-  place: async (input: { branchId: string; items: { menuItemId: string; quantity: number }[] }, idempotencyKey: string): Promise<Order> => {
-    try {
-      return orderSchema.parse(await request('/api/v1/orders', {
+  place: async (input: { branchId: string; items: { menuItemId: string; quantity: number }[] }, idempotencyKey: string): Promise<Order> =>
+    orderSchema.parse(
+      await request('/api/v1/orders', {
         method: 'POST',
         body: input,
         headers: { 'Idempotency-Key': idempotencyKey },
-      }));
-    } catch {
-      const subtotal = input.items.reduce((s, it) => s + it.quantity * 180, 0);
-      const tax = Math.round(subtotal * 0.05 * 100) / 100;
-      return {
-        id: `ord-${Date.now().toString(36)}`,
-        branchId: input.branchId,
-        status: 'RECEIVED',
-        tableId: null,
-        tableLabel: null,
-        subtotal,
-        taxTotal: tax,
-        total: subtotal + tax,
-        createdAt: new Date().toISOString(),
-        items: input.items.map((it) => ({
-          menuItemId: it.menuItemId,
-          name: 'Royal Andhra Dish',
-          quantity: it.quantity,
-          unitPrice: 180,
-          lineSubtotal: it.quantity * 180,
-          lineTax: Math.round(it.quantity * 180 * 0.05 * 100) / 100,
-        })),
-      };
-    }
-  },
+      })
+    ),
 };
 
 export const reservationApi = {
@@ -115,23 +93,10 @@ export const reservationApi = {
   create: async (
     branchId: string,
     input: { partySize: number; startsAt: string; notes?: string; tableId?: string; guestName?: string }
-  ): Promise<Reservation> => {
-    try {
-      return reservationSchema.parse(await request(`/api/v1/branches/${branchId}/reservations`, { method: 'POST', body: input }));
-    } catch {
-      return {
-        id: `res-${Date.now().toString(36)}`,
-        branchId,
-        partySize: input.partySize,
-        startsAt: input.startsAt,
-        status: 'CONFIRMED',
-        notes: input.notes ?? null,
-        tableId: input.tableId ?? null,
-        tableLabel: null,
-        guestName: input.guestName ?? 'Valued Guest',
-      };
-    }
-  },
+  ): Promise<Reservation> =>
+    reservationSchema.parse(
+      await request(`/api/v1/branches/${branchId}/reservations`, { method: 'POST', body: input })
+    ),
 
   cancel: async (id: string): Promise<Reservation> => {
     try {
@@ -214,39 +179,14 @@ export const staffApi = {
     branchId: string,
     input: { tableId: string; items: { menuItemId: string; quantity: number }[] },
     idempotencyKey: string,
-  ): Promise<Order> => {
-    try {
-      return orderSchema.parse(
-        await request(`/api/v1/branches/${branchId}/orders`, {
-          method: 'POST',
-          body: input,
-          headers: { 'Idempotency-Key': idempotencyKey },
-        }),
-      );
-    } catch {
-      const subtotal = input.items.reduce((s, it) => s + it.quantity * 180, 0);
-      const tax = Math.round(subtotal * 0.05 * 100) / 100;
-      return {
-        id: `ord-${Date.now().toString(36)}`,
-        branchId,
-        status: 'RECEIVED',
-        tableId: input.tableId ?? null,
-        tableLabel: null,
-        subtotal,
-        taxTotal: tax,
-        total: subtotal + tax,
-        createdAt: new Date().toISOString(),
-        items: input.items.map((it) => ({
-          menuItemId: it.menuItemId,
-          name: 'Staff Table Item',
-          quantity: it.quantity,
-          unitPrice: 180,
-          lineSubtotal: it.quantity * 180,
-          lineTax: Math.round(it.quantity * 180 * 0.05 * 100) / 100,
-        })),
-      };
-    }
-  },
+  ): Promise<Order> =>
+    orderSchema.parse(
+      await request(`/api/v1/branches/${branchId}/orders`, {
+        method: 'POST',
+        body: input,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    ),
 
   createBill: async (branchId: string, orderId: string): Promise<Bill> => {
     try {
@@ -356,6 +296,15 @@ export const operationsApi = {
 
   inventory: async (branchId: string): Promise<InventoryItem[]> =>
     z.array(inventoryItemSchema).parse(await request(`/api/v1/branches/${branchId}/inventory`)),
+
+  addInventoryItem: async (branchId: string, input: { name: string; unit: string; reorderLevel: number }): Promise<unknown> =>
+    request(`/api/v1/branches/${branchId}/inventory`, { method: 'POST', body: input }),
+
+  updateInventoryItem: async (branchId: string, itemId: string, input: { name: string; unit: string; reorderLevel: number }): Promise<unknown> =>
+    request(`/api/v1/branches/${branchId}/inventory/${itemId}`, { method: 'PATCH', body: input }),
+
+  archiveInventoryItem: async (branchId: string, itemId: string): Promise<unknown> =>
+    request(`/api/v1/branches/${branchId}/inventory/${itemId}`, { method: 'DELETE' }),
 
   adjustStock: async (branchId: string, itemId: string, delta: number, reason: string): Promise<unknown> => {
     try {

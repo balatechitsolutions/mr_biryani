@@ -174,6 +174,12 @@ export default function ReservationsScreen() {
           <Text style={{ color: colors.textSecondary, fontSize: 13, lineHeight: 18 }}>
             Experience traditional slow-cooked feasts with dedicated host service across our Bengaluru dining halls.
           </Text>
+          {/* Royal Ornamental Divider flourish matching Web */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginBottom: 2 }}>
+            <View style={{ height: 1, width: 36, backgroundColor: colors.gold, opacity: 0.7 }} />
+            <Ionicons name="sparkles" size={10} color={colors.gold} />
+            <View style={{ height: 1, width: 36, backgroundColor: colors.gold, opacity: 0.7 }} />
+          </View>
         </View>
 
         {/* Branch Selection */}

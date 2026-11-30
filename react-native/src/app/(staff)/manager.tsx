@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { ApiError } from '../../api/client';
 import { approvalsApi } from '../../api/approvals';
-import { feedbackApi, floorApi, menuAdminApi, operationsApi, staffApi } from '../../api/endpoints';
+import { feedbackApi, floorApi, menuAdminApi, operationsApi, staffApi, type InventoryItem } from '../../api/endpoints';
 import { EmptyState, ErrorText, Field, Loading, PrimaryButton, Screen } from '../../components/ui';
 import { useBranches, useMenu } from '../../features/data/queries';
 import { useAuth } from '../../auth/AuthProvider';
@@ -36,6 +36,17 @@ export default function ManagerScreen() {
     password: '',
     role: 'WAITER',
   });
+
+  // Stock & Inventory state
+  const [showAddStockItem, setShowAddStockItem] = useState(false);
+  const [newStockItem, setNewStockItem] = useState({ name: '', unit: 'kg', reorderLevel: '10' });
+  const [editingStockItem, setEditingStockItem] = useState<{ id: string; name: string; unit: string; reorderLevel: string } | null>(null);
+  const [stockAdjustment, setStockAdjustment] = useState<{
+    item: InventoryItem;
+    delta: string;
+    isAddition: boolean;
+    reason: string;
+  } | null>(null);
 
   // Add Table state
   const [showAddTable, setShowAddTable] = useState(false);
@@ -230,6 +241,69 @@ export default function ManagerScreen() {
       setNotice('Inventory updated.');
     },
     onError: (err) => fail(err, 'Stock could not be adjusted.'),
+  });
+
+  const addStockItem = useMutation({
+    mutationFn: () =>
+      operationsApi.addInventoryItem(branchId as string, {
+        name: newStockItem.name.trim(),
+        unit: newStockItem.unit.trim(),
+        reorderLevel: Number(newStockItem.reorderLevel) || 0,
+      }),
+    onSuccess: () => {
+      setShowAddStockItem(false);
+      setNewStockItem({ name: '', unit: 'kg', reorderLevel: '10' });
+      refresh();
+      setNotice('New stock item added.');
+    },
+    onError: (err) => fail(err, 'Could not add stock item.'),
+  });
+
+  const updateStockItem = useMutation({
+    mutationFn: () => {
+      if (!editingStockItem) throw new Error('No item selected');
+      return operationsApi.updateInventoryItem(branchId as string, editingStockItem.id, {
+        name: editingStockItem.name.trim(),
+        unit: editingStockItem.unit.trim(),
+        reorderLevel: Number(editingStockItem.reorderLevel) || 0,
+      });
+    },
+    onSuccess: () => {
+      setEditingStockItem(null);
+      refresh();
+      setNotice('Stock item updated.');
+    },
+    onError: (err) => fail(err, 'Could not update stock item.'),
+  });
+
+  const archiveStockItem = useMutation({
+    mutationFn: (itemId: string) => operationsApi.archiveInventoryItem(branchId as string, itemId),
+    onSuccess: () => {
+      refresh();
+      setNotice('Stock item removed.');
+    },
+    onError: (err) => fail(err, 'Could not delete stock item.'),
+  });
+
+  const submitCustomAdjustment = useMutation({
+    mutationFn: () => {
+      if (!stockAdjustment) throw new Error('No adjustment target');
+      const qty = Math.abs(Number(stockAdjustment.delta) || 0);
+      const signedDelta = stockAdjustment.isAddition ? qty : -qty;
+      const defaultReason = stockAdjustment.isAddition ? 'Stock refill / delivery' : 'Inventory wastage / deduction';
+      return operationsApi.adjustStock(
+        branchId as string,
+        stockAdjustment.item.id,
+        signedDelta,
+        stockAdjustment.reason.trim() || defaultReason,
+      );
+    },
+    onSuccess: () => {
+      setStockAdjustment(null);
+      refresh();
+      setNotice('Stock updated successfully.');
+    },
+    onError: (err) => fail(err, 'Could not adjust stock.'),
   });
 
   const addExpense = useMutation({
@@ -465,9 +539,31 @@ export default function ManagerScreen() {
         {/* TAB 2: STOCK & INVENTORY */}
         {currentTab === 'STOCK' && (
           <View style={{ gap: 12 }}>
-            <Text style={{ color: colors.gold, fontSize: 15, fontWeight: '800' }}>Branch Inventory & Stock</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: colors.gold, fontSize: 15, fontWeight: '800' }}>
+                Branch Inventory & Stock ({inventoryItems.length})
+              </Text>
+              {(hasPermission('inventory.update') || roles.includes('ADMIN') || roles.includes('MANAGER')) && (
+                <Pressable
+                  onPress={() => setShowAddStockItem(true)}
+                  style={{
+                    backgroundColor: colors.gold,
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: 8,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                  }}
+                >
+                  <Ionicons name="add" size={16} color={colors.onGold} />
+                  <Text style={{ color: colors.onGold, fontSize: 12, fontWeight: '800' }}>Add Stock Item</Text>
+                </Pressable>
+              )}
+            </View>
+
             {inventoryItems.length === 0 ? (
-              <EmptyState title="No stock items yet" />
+              <EmptyState title="No stock items yet" body="Add raw materials, spices, and supplies to track branch inventory." />
             ) : (
               inventoryItems.map((item) => (
                 <View
@@ -476,53 +572,108 @@ export default function ManagerScreen() {
                     backgroundColor: colors.surface,
                     borderRadius: 14,
                     padding: 14,
-                    gap: 6,
+                    gap: 10,
                     borderWidth: 1,
                     borderColor: item.lowStock ? colors.danger : colors.border,
                   }}
                 >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{item.name}</Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <View style={{ flex: 1, paddingRight: 8 }}>
+                      <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{item.name}</Text>
+                      <Text style={{ color: item.lowStock ? colors.danger : colors.textMuted, fontSize: 13, marginTop: 2 }}>
+                        Current Stock: <Text style={{ fontWeight: '800', color: item.lowStock ? colors.danger : colors.text }}>{Number(item.quantity)} {item.unit}</Text>
+                        {' '}· Reorder level: {Number(item.reorderLevel)} {item.unit}
+                      </Text>
+                    </View>
                     {item.lowStock && (
-                      <View style={{ backgroundColor: 'rgba(239, 68, 68, 0.2)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
+                      <View style={{ backgroundColor: 'rgba(239, 68, 68, 0.2)', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 }}>
                         <Text style={{ color: colors.danger, fontSize: 10, fontWeight: '800' }}>⚠️ LOW STOCK</Text>
                       </View>
                     )}
                   </View>
 
-                  <Text style={{ color: item.lowStock ? colors.danger : colors.textMuted, fontSize: 13 }}>
-                    Current: {Number(item.quantity)} {item.unit} (Reorder level: {Number(item.reorderLevel)})
-                  </Text>
-
-                  {/* Quick Adjust Buttons */}
-                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+                  {/* Actions Row */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, borderTopWidth: 1, borderColor: colors.border, paddingTop: 10 }}>
+                    {/* Primary: Add Stock / Refill */}
                     <Pressable
-                      onPress={() => adjust.mutate({ id: item.id, delta: 1 })}
+                      onPress={() => setStockAdjustment({ item, delta: '10', isAddition: true, reason: 'Stock restock' })}
                       style={{
-                        paddingHorizontal: 14,
-                        paddingVertical: 6,
+                        paddingHorizontal: 12,
+                        paddingVertical: 7,
                         borderRadius: 8,
-                        backgroundColor: 'rgba(212, 166, 58, 0.15)',
-                        borderWidth: 1,
-                        borderColor: colors.gold,
+                        backgroundColor: colors.gold,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 5,
                       }}
                     >
-                      <Text style={{ color: colors.gold, fontWeight: '800', fontSize: 13 }}>+1 {item.unit}</Text>
+                      <Ionicons name="add-circle" size={16} color={colors.onGold} />
+                      <Text style={{ color: colors.onGold, fontWeight: '800', fontSize: 13 }}>Add Stock / Refill</Text>
                     </Pressable>
 
-                    <Pressable
-                      onPress={() => adjust.mutate({ id: item.id, delta: -1 })}
-                      style={{
-                        paddingHorizontal: 14,
-                        paddingVertical: 6,
-                        borderRadius: 8,
-                        backgroundColor: 'rgba(255,255,255,0.05)',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255,255,255,0.15)',
-                      }}
-                    >
-                      <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 13 }}>−1 {item.unit}</Text>
-                    </Pressable>
+                    {/* Quick delta buttons */}
+                    <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                      <Pressable
+                        onPress={() => adjust.mutate({ id: item.id, delta: 1 })}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: 8,
+                          backgroundColor: 'rgba(212, 166, 58, 0.15)',
+                          borderWidth: 1,
+                          borderColor: colors.gold,
+                        }}
+                      >
+                        <Text style={{ color: colors.gold, fontWeight: '800', fontSize: 12 }}>+1 {item.unit}</Text>
+                      </Pressable>
+
+                      <Pressable
+                        onPress={() => adjust.mutate({ id: item.id, delta: -1 })}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: 8,
+                          backgroundColor: 'rgba(255,255,255,0.05)',
+                          borderWidth: 1,
+                          borderColor: 'rgba(255,255,255,0.15)',
+                        }}
+                      >
+                        <Text style={{ color: colors.textMuted, fontWeight: '800', fontSize: 12 }}>−1 {item.unit}</Text>
+                      </Pressable>
+
+                      {(hasPermission('inventory.update') || roles.includes('ADMIN') || roles.includes('MANAGER')) && (
+                        <Pressable
+                          onPress={() => setEditingStockItem({
+                            id: item.id,
+                            name: item.name,
+                            unit: item.unit,
+                            reorderLevel: String(item.reorderLevel),
+                          })}
+                          style={{
+                            paddingHorizontal: 8,
+                            paddingVertical: 6,
+                            borderRadius: 8,
+                            backgroundColor: 'rgba(255,255,255,0.08)',
+                          }}
+                        >
+                          <Ionicons name="pencil" size={14} color={colors.textMuted} />
+                        </Pressable>
+                      )}
+
+                      {(hasPermission('inventory.update') || roles.includes('ADMIN')) && (
+                        <Pressable
+                          onPress={() => archiveStockItem.mutate(item.id)}
+                          style={{
+                            paddingHorizontal: 8,
+                            paddingVertical: 6,
+                            borderRadius: 8,
+                            backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                          }}
+                        >
+                          <Ionicons name="trash-outline" size={14} color={colors.danger} />
+                        </Pressable>
+                      )}
+                    </View>
                   </View>
                 </View>
               ))
@@ -1204,6 +1355,258 @@ export default function ManagerScreen() {
               >
                 <Text style={{ color: colors.onGold, fontWeight: '800' }}>
                   {updateDishPrice.isPending ? 'Saving…' : 'Update Price'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+      {/* MODAL: ADD STOCK ITEM */}
+      <Modal visible={showAddStockItem} animationType="slide" transparent>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', padding: 20 }}>
+          <View style={{ backgroundColor: '#181410', borderRadius: 20, padding: 20, gap: 12, borderWidth: 1, borderColor: colors.gold }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: colors.gold, fontSize: 18, fontWeight: '800' }}>+ Add Stock Item</Text>
+              <Pressable onPress={() => setShowAddStockItem(false)} hitSlop={8}>
+                <Ionicons name="close" size={20} color={colors.textMuted} />
+              </Pressable>
+            </View>
+
+            <Field
+              label="Item Name (e.g. Basmati Rice, Chicken, Ghee)"
+              value={newStockItem.name}
+              onChangeText={(v) => setNewStockItem({ ...newStockItem, name: v })}
+            />
+
+            <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700' }}>Unit of Measure:</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              {['kg', 'g', 'litres', 'ml', 'packets', 'pieces', 'box', 'bags'].map((u) => {
+                const isSelected = newStockItem.unit === u;
+                return (
+                  <Pressable
+                    key={u}
+                    onPress={() => setNewStockItem({ ...newStockItem, unit: u })}
+                    style={{
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                      borderRadius: 8,
+                      backgroundColor: isSelected ? colors.gold : '#100E0C',
+                      borderWidth: 1,
+                      borderColor: isSelected ? colors.gold : colors.border,
+                    }}
+                  >
+                    <Text style={{ color: isSelected ? colors.onGold : colors.textMuted, fontSize: 12, fontWeight: '700' }}>
+                      {u}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <Field
+              label="Custom Unit (if not above)"
+              value={newStockItem.unit}
+              onChangeText={(v) => setNewStockItem({ ...newStockItem, unit: v })}
+            />
+
+            <Field
+              label="Reorder Level / Low Stock Alert Threshold"
+              value={newStockItem.reorderLevel}
+              onChangeText={(v) => setNewStockItem({ ...newStockItem, reorderLevel: v.replace(/[^\d.]/g, '') })}
+              keyboardType="decimal-pad"
+            />
+
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+              <Pressable
+                onPress={() => setShowAddStockItem(false)}
+                style={{ flex: 1, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.border, alignItems: 'center' }}
+              >
+                <Text style={{ color: colors.textMuted, fontWeight: '700' }}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                disabled={!newStockItem.name.trim() || !newStockItem.unit.trim() || addStockItem.isPending}
+                onPress={() => addStockItem.mutate()}
+                style={{
+                  flex: 1.5,
+                  padding: 12,
+                  borderRadius: 10,
+                  backgroundColor: !newStockItem.name.trim() || !newStockItem.unit.trim() ? 'rgba(212,166,58,0.3)' : colors.gold,
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ color: colors.onGold, fontWeight: '800' }}>
+                  {addStockItem.isPending ? 'Saving…' : 'Add Item'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* MODAL: REFILL / ADJUST STOCK */}
+      <Modal visible={!!stockAdjustment} animationType="slide" transparent>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', padding: 20 }}>
+          <View style={{ backgroundColor: '#181410', borderRadius: 20, padding: 20, gap: 12, borderWidth: 1, borderColor: colors.gold }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: colors.gold, fontSize: 18, fontWeight: '800' }}>
+                {stockAdjustment?.isAddition ? '📦 Refill Stock' : '⚠️ Deduct Stock'}
+              </Text>
+              <Pressable onPress={() => setStockAdjustment(null)} hitSlop={8}>
+                <Ionicons name="close" size={20} color={colors.textMuted} />
+              </Pressable>
+            </View>
+
+            <View style={{ backgroundColor: '#100E0C', padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.border }}>
+              <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{stockAdjustment?.item.name}</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 2 }}>
+                Current Level: <Text style={{ color: colors.gold, fontWeight: '800' }}>{Number(stockAdjustment?.item.quantity || 0)} {stockAdjustment?.item.unit}</Text>
+              </Text>
+            </View>
+
+            {/* Mode Switch: Add vs Deduct */}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable
+                onPress={() => setStockAdjustment((cur) => cur ? { ...cur, isAddition: true, reason: 'Stock restock' } : null)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 8,
+                  borderRadius: 8,
+                  backgroundColor: stockAdjustment?.isAddition ? colors.gold : 'rgba(255,255,255,0.05)',
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ color: stockAdjustment?.isAddition ? colors.onGold : colors.textMuted, fontWeight: '800', fontSize: 12 }}>
+                  + Add / Receive
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setStockAdjustment((cur) => cur ? { ...cur, isAddition: false, reason: 'Wastage / usage' } : null)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 8,
+                  borderRadius: 8,
+                  backgroundColor: !stockAdjustment?.isAddition ? colors.danger : 'rgba(255,255,255,0.05)',
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ color: !stockAdjustment?.isAddition ? '#fff' : colors.textMuted, fontWeight: '800', fontSize: 12 }}>
+                  − Deduct / Wastage
+                </Text>
+              </Pressable>
+            </View>
+
+            {/* Quick preset chips */}
+            <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700' }}>Quick Presets ({stockAdjustment?.item.unit}):</Text>
+            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+              {['5', '10', '25', '50', '100'].map((preset) => (
+                <Pressable
+                  key={preset}
+                  onPress={() => setStockAdjustment((cur) => cur ? { ...cur, delta: preset } : null)}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: 8,
+                    backgroundColor: stockAdjustment?.delta === preset ? 'rgba(212,166,58,0.25)' : '#100E0C',
+                    borderWidth: 1,
+                    borderColor: stockAdjustment?.delta === preset ? colors.gold : colors.border,
+                  }}
+                >
+                  <Text style={{ color: stockAdjustment?.delta === preset ? colors.gold : colors.textMuted, fontSize: 12, fontWeight: '700' }}>
+                    {stockAdjustment?.isAddition ? `+${preset}` : `−${preset}`} {stockAdjustment?.item.unit}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <Field
+              label={`Quantity to ${stockAdjustment?.isAddition ? 'Add' : 'Deduct'} (${stockAdjustment?.item.unit})`}
+              value={stockAdjustment?.delta ?? ''}
+              onChangeText={(v) => setStockAdjustment((cur) => cur ? { ...cur, delta: v.replace(/[^\d.]/g, '') } : null)}
+              keyboardType="decimal-pad"
+            />
+
+            <Field
+              label="Reason / Reference Note"
+              value={stockAdjustment?.reason ?? ''}
+              onChangeText={(v) => setStockAdjustment((cur) => cur ? { ...cur, reason: v } : null)}
+            />
+
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+              <Pressable
+                onPress={() => setStockAdjustment(null)}
+                style={{ flex: 1, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.border, alignItems: 'center' }}
+              >
+                <Text style={{ color: colors.textMuted, fontWeight: '700' }}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                disabled={!(Number(stockAdjustment?.delta) > 0) || submitCustomAdjustment.isPending}
+                onPress={() => submitCustomAdjustment.mutate()}
+                style={{
+                  flex: 1.5,
+                  padding: 12,
+                  borderRadius: 10,
+                  backgroundColor: !(Number(stockAdjustment?.delta) > 0) ? 'rgba(212,166,58,0.3)' : (stockAdjustment?.isAddition ? colors.gold : colors.danger),
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ color: stockAdjustment?.isAddition ? colors.onGold : '#fff', fontWeight: '800' }}>
+                  {submitCustomAdjustment.isPending
+                    ? 'Updating…'
+                    : stockAdjustment?.isAddition
+                    ? `+ Add ${stockAdjustment?.delta || '0'} ${stockAdjustment?.item.unit}`
+                    : `− Deduct ${stockAdjustment?.delta || '0'} ${stockAdjustment?.item.unit}`}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* MODAL: EDIT STOCK ITEM */}
+      <Modal visible={!!editingStockItem} animationType="fade" transparent>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', padding: 20 }}>
+          <View style={{ backgroundColor: '#181410', borderRadius: 20, padding: 20, gap: 12, borderWidth: 1, borderColor: colors.gold }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={{ color: colors.gold, fontSize: 18, fontWeight: '800' }}>Edit Stock Item</Text>
+              <Pressable onPress={() => setEditingStockItem(null)} hitSlop={8}>
+                <Ionicons name="close" size={20} color={colors.textMuted} />
+              </Pressable>
+            </View>
+
+            <Field
+              label="Item Name"
+              value={editingStockItem?.name ?? ''}
+              onChangeText={(v) => setEditingStockItem((cur) => cur ? { ...cur, name: v } : null)}
+            />
+
+            <Field
+              label="Unit (kg, g, litres, packets, etc.)"
+              value={editingStockItem?.unit ?? ''}
+              onChangeText={(v) => setEditingStockItem((cur) => cur ? { ...cur, unit: v } : null)}
+            />
+
+            <Field
+              label="Reorder Level (Alert Threshold)"
+              value={editingStockItem?.reorderLevel ?? ''}
+              onChangeText={(v) => setEditingStockItem((cur) => cur ? { ...cur, reorderLevel: v.replace(/[^\d.]/g, '') } : null)}
+              keyboardType="decimal-pad"
+            />
+
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+              <Pressable
+                onPress={() => setEditingStockItem(null)}
+                style={{ flex: 1, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.border, alignItems: 'center' }}
+              >
+                <Text style={{ color: colors.textMuted, fontWeight: '700' }}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                disabled={!editingStockItem?.name.trim() || !editingStockItem?.unit.trim() || updateStockItem.isPending}
+                onPress={() => updateStockItem.mutate()}
+                style={{ flex: 1.5, padding: 12, borderRadius: 10, backgroundColor: colors.gold, alignItems: 'center' }}
+              >
+                <Text style={{ color: colors.onGold, fontWeight: '800' }}>
+                  {updateStockItem.isPending ? 'Saving…' : 'Save Changes'}
                 </Text>
               </Pressable>
             </View>

@@ -75,14 +75,15 @@ export default function HomeScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ paddingBottom: cartTotalQty > 0 ? 100 : 36 }} showsVerticalScrollIndicator={false}>
-        {/* Luxury Hero Banner */}
+        {/* Luxury Hero Banner matching Web */}
         <View style={{ backgroundColor: '#13110E', borderBottomWidth: 1, borderColor: colors.cardBorder, overflow: 'hidden' }}>
           <Image
             source={{ uri: DISH_IMAGES.hero }}
-            style={{ width: '100%', height: 180, opacity: 0.35 }}
+            style={{ width: '100%', height: 210, opacity: 0.38 }}
             resizeMode="cover"
           />
-          <View style={{ padding: 20, marginTop: -140 }}>
+          <View style={{ padding: 20, marginTop: -170 }}>
+            {/* Sparkles tag matching Web */}
             <View
               style={{
                 alignSelf: 'flex-start',
@@ -90,42 +91,64 @@ export default function HomeScreen() {
                 alignItems: 'center',
                 gap: 6,
                 backgroundColor: 'rgba(212, 166, 58, 0.18)',
-                paddingHorizontal: 10,
-                paddingVertical: 4,
+                paddingHorizontal: 12,
+                paddingVertical: 5,
                 borderRadius: 20,
                 borderWidth: 1,
-                borderColor: 'rgba(212, 166, 58, 0.35)',
+                borderColor: 'rgba(212, 166, 58, 0.4)',
                 marginBottom: 10,
               }}
             >
-              <LogoBadge detail="simple" size={18} />
-              <Text style={{ color: colors.gold, fontSize: 10, fontWeight: '800', letterSpacing: 2 }}>
-                EST. 2020 · BENGALURU
+              <Ionicons name="sparkles" size={13} color={colors.gold} />
+              <Text style={{ color: colors.gold, fontSize: 10, fontWeight: '800', letterSpacing: 1.5 }}>
+                HOUSE OF ANDHRA FLAVOURS
               </Text>
             </View>
 
-            <Text style={{ color: colors.text, fontSize: 28, fontWeight: '900', lineHeight: 34 }}>
-              A Royal Andhra <Text style={{ color: colors.gold }}>Feast</Text>
+            {/* Title matching Web brand styling */}
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+              <Text style={{ color: colors.goldBright, fontSize: 32, fontWeight: '900', fontStyle: 'italic' }}>
+                Mr.
+              </Text>
+              <Text style={{ color: colors.gold, fontSize: 30, fontWeight: '900', letterSpacing: 1.5 }}>
+                BIRIYANI
+              </Text>
+            </View>
+
+            <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800', marginTop: 2, letterSpacing: 0.5 }}>
+              House of Andhra Flavours
             </Text>
 
-            <Text style={{ color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 8, maxWidth: 320 }}>
+            {/* Web's exact signature quote */}
+            <Text style={{ color: colors.gold, fontSize: 13, fontWeight: '700', marginTop: 6, fontStyle: 'italic' }}>
+              "Where Royal Andhra Tradition Meets Authentic Dum Cooking"
+            </Text>
+
+            <Text style={{ color: colors.textSecondary, fontSize: 12, lineHeight: 18, marginTop: 6, maxWidth: 330 }}>
               Authentic heirloom recipes slow dum-cooked with fragrant aged basmati rice and hand-ground spices.
             </Text>
 
+            {/* Royal Ornamental Divider flourish matching Web */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, marginBottom: 4 }}>
+              <View style={{ height: 1, width: 40, backgroundColor: colors.gold, opacity: 0.6 }} />
+              <Ionicons name="diamond" size={8} color={colors.gold} />
+              <View style={{ height: 1, width: 40, backgroundColor: colors.gold, opacity: 0.6 }} />
+            </View>
+
             {/* Hero Quick Action Buttons */}
-            <View style={{ flexDirection: 'row', gap: 12, marginTop: 18 }}>
-              <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+              <View style={{ flex: 1.2 }}>
                 <PrimaryButton
                   title="Explore Menu"
                   onPress={() => router.push('/menu')}
-                  icon={<Ionicons name="restaurant" size={16} color={colors.onGold} />}
+                  icon={<Ionicons name="restaurant" size={15} color={colors.onGold} />}
                 />
               </View>
               <View style={{ flex: 1 }}>
                 <OutlineButton
                   title="Book Table"
                   onPress={() => router.push('/reservations')}
-                  icon={<Ionicons name="calendar-outline" size={16} color={colors.gold} />}
+                  icon={<Ionicons name="calendar-outline" size={15} color={colors.gold} />}
                 />
               </View>
             </View>
@@ -472,6 +495,62 @@ export default function HomeScreen() {
                 </View>
               </View>
             ))}
+          </View>
+        </View>
+
+        {/* Customer Reviews & Testimonials matching Web */}
+        <View style={{ marginTop: 28, paddingHorizontal: 16 }}>
+          <SectionHeader kicker="5,000+ HAPPY FOODIES" title="Loved by Guests" />
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderRadius: 18,
+              padding: 18,
+              borderWidth: 1,
+              borderColor: colors.cardBorder,
+              gap: 10,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', gap: 3 }}>
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <Ionicons key={s} name="star" size={16} color={colors.gold} />
+                ))}
+              </View>
+              <View
+                style={{
+                  backgroundColor: 'rgba(212, 166, 58, 0.15)',
+                  paddingHorizontal: 8,
+                  paddingVertical: 3,
+                  borderRadius: 6,
+                }}
+              >
+                <Text style={{ color: colors.gold, fontSize: 10, fontWeight: '800' }}>VERIFIED GUEST</Text>
+              </View>
+            </View>
+
+            <Text style={{ color: colors.text, fontSize: 13, lineHeight: 20, fontStyle: 'italic' }}>
+              "The Hyderabadi Dum Biryani and Andhra Chicken Fry here are out of this world! Tender, aromatic, and spiced to perfection. Reminds me of genuine royal wedding biryani."
+            </Text>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+              <View
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  backgroundColor: colors.gold,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={{ color: colors.onGold, fontWeight: '800', fontSize: 13 }}>SK</Text>
+              </View>
+              <View>
+                <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700' }}>Sai Krishna K.</Text>
+                <Text style={{ color: colors.textMuted, fontSize: 11 }}>BTM Layout · Dine-in regular</Text>
+              </View>
+            </View>
           </View>
         </View>
       </ScrollView>

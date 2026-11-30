@@ -24,7 +24,7 @@ const photos = [
     id: 2,
     title: 'Tandoori Chicken Special',
     category: 'Food',
-    image: 'https://images.unsplash.com/photo-1599487405270-2ea4141d4034?auto=format&fit=crop&w=1200&q=85',
+    image: 'https://images.unsplash.com/photo-1626074353765-517a681e40be?auto=format&fit=crop&w=1200&q=85',
   },
   {
     id: 3,

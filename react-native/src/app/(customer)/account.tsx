@@ -143,25 +143,6 @@ export default function AccountScreen() {
             </Pressable>
           </View>
 
-          {/* Demo Accounts Helper Card */}
-          <View
-            style={{
-              backgroundColor: colors.surface,
-              borderRadius: 16,
-              padding: 16,
-              borderWidth: 1,
-              borderColor: colors.cardBorder,
-              gap: 8,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Ionicons name="key-outline" size={16} color={colors.gold} />
-              <Text style={{ color: colors.gold, fontWeight: '800', fontSize: 13 }}>Quick Demo Sign In</Text>
-            </View>
-            <Text style={{ color: colors.textMuted, fontSize: 12, lineHeight: 17 }}>
-              Tap Sign In above to test with preloaded accounts: Customer, Floor Captain, Cashier POS, or Receptionist.
-            </Text>
-          </View>
 
           {/* Restaurant & Support info */}
           <View

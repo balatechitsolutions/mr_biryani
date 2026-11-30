@@ -15,8 +15,8 @@ export default function CustomerLayout() {
   const cartBadge = cart.lines.reduce((s, l) => s + l.quantity, 0);
 
   const HeaderBrand = () => (
-    <View style={{ paddingLeft: 6 }}>
-      <Brand compact showText tone="gold" />
+    <View style={{ paddingLeft: 12 }}>
+      <Brand height={44} showText tone="gold" />
     </View>
   );
 
@@ -68,9 +68,10 @@ export default function CustomerLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: colors.background, elevation: 0, shadowOpacity: 0 },
+        headerStyle: { backgroundColor: colors.background, elevation: 0, shadowOpacity: 0, height: 60 },
         headerTintColor: colors.gold,
-        headerTitle: () => <HeaderBrand />,
+        headerTitle: () => null,
+        headerLeft: () => <HeaderBrand />,
         headerRight: () => <HeaderRight />,
         tabBarStyle: {
           backgroundColor: '#0F0E0C',

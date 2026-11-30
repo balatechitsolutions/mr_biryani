@@ -19,6 +19,7 @@ export default function CartScreen() {
   const branches = useBranches();
   const branchList = branches.data ?? [];
   const [selectedBranchId, setSelectedBranchId] = useState<string>('');
+  const [orderMode, setOrderMode] = useState<'DINE_IN' | 'TAKEAWAY'>('DINE_IN');
   const place = usePlaceOrder();
   const [error, setError] = useState('');
   const [placing, setPlacing] = useState(false);
@@ -127,6 +128,71 @@ export default function CartScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
+        {/* Royal Feast Order Header matching Web */}
+        <View style={{ alignItems: 'center', paddingTop: 6, paddingBottom: 2 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+            <Ionicons name="sparkles" size={12} color={colors.gold} />
+            <Text style={{ color: colors.gold, fontSize: 10, fontWeight: '800', letterSpacing: 2 }}>
+              AUTHENTIC ANDHRA FEAST
+            </Text>
+          </View>
+          <Text style={{ color: colors.text, fontSize: 24, fontWeight: '900', letterSpacing: 0.5 }}>
+            {tableId ? `Table #${tableId.slice(0, 8).toUpperCase()}` : 'Review Your Feast'}
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginBottom: 4 }}>
+            <View style={{ height: 1, width: 32, backgroundColor: colors.gold, opacity: 0.7 }} />
+            <Ionicons name="diamond" size={8} color={colors.gold} />
+            <View style={{ height: 1, width: 32, backgroundColor: colors.gold, opacity: 0.7 }} />
+          </View>
+        </View>
+
+        {/* Dine-In vs Takeaway Toggle matching Web */}
+        {!tableId && (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Pressable
+              onPress={() => setOrderMode('DINE_IN')}
+              style={{
+                flex: 1,
+                paddingVertical: 12,
+                borderRadius: 14,
+                backgroundColor: orderMode === 'DINE_IN' ? 'rgba(212, 166, 58, 0.18)' : colors.surface,
+                borderWidth: 1,
+                borderColor: orderMode === 'DINE_IN' ? colors.gold : colors.cardBorder,
+                alignItems: 'center',
+                flexDirection: 'row',
+                justifyContent: 'center',
+                gap: 6,
+              }}
+            >
+              <Ionicons name="restaurant-outline" size={16} color={orderMode === 'DINE_IN' ? colors.gold : colors.textMuted} />
+              <Text style={{ color: orderMode === 'DINE_IN' ? colors.gold : colors.textMuted, fontWeight: '800', fontSize: 13 }}>
+                Dine-In
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setOrderMode('TAKEAWAY')}
+              style={{
+                flex: 1,
+                paddingVertical: 12,
+                borderRadius: 14,
+                backgroundColor: orderMode === 'TAKEAWAY' ? 'rgba(212, 166, 58, 0.18)' : colors.surface,
+                borderWidth: 1,
+                borderColor: orderMode === 'TAKEAWAY' ? colors.gold : colors.cardBorder,
+                alignItems: 'center',
+                flexDirection: 'row',
+                justifyContent: 'center',
+                gap: 6,
+              }}
+            >
+              <Ionicons name="bag-handle-outline" size={16} color={orderMode === 'TAKEAWAY' ? colors.gold : colors.textMuted} />
+              <Text style={{ color: orderMode === 'TAKEAWAY' ? colors.gold : colors.textMuted, fontWeight: '800', fontSize: 13 }}>
+                Takeaway
+              </Text>
+            </Pressable>
+          </View>
+        )}
+
         {/* Dine-In / Serving Location Header */}
         {tableId ? (
           <View

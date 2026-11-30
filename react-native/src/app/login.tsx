@@ -7,6 +7,7 @@ import {
   Pressable,
   ScrollView,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,43 +17,21 @@ import { colors } from '../theme/colors';
 import { LogoBadge } from '../components/Logo';
 import { Field, PrimaryButton, ErrorText, Screen } from '../components/ui';
 
-const REAL_STAFF_ACCOUNTS = [
-  { role: 'Cashier (Pavan)', email: 'pavan@gmail.com', pass: 'Admin@Biryani2026!', icon: 'card-outline' },
-  { role: 'Receptionist (Navya)', email: 'navya@gmail.com', pass: 'Admin@Biryani2026!', icon: 'people-outline' },
-  { role: 'Captain (Prabhakar)', email: 'prabhakar@gmail.com', pass: 'Admin@Biryani2026!', icon: 'grid-outline' },
-  { role: 'Waiter (Kiran)', email: 'kiran@gmail.com', pass: 'Admin@Biryani2026!', icon: 'restaurant-outline' },
-  { role: 'Admin', email: 'admin@example.com', pass: 'Admin@Biryani2026!', icon: 'shield-checkmark-outline' },
-  { role: 'Customer (Balakrishna)', email: 'balakrishnatammela1@gmail.com', pass: 'Admin@Biryani2026!', icon: 'person-outline' },
-];
-
 export default function LoginScreen() {
   const router = useRouter();
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
+    if (!email.trim() || !password) return;
     setError('');
     setBusy(true);
     try {
       await login(email.trim(), password);
-      router.replace('/');
-    } catch (err) {
-      setError(err instanceof ApiError && err.status === 401 ? 'Invalid email or password.' : (err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const fillAndLogin = async (e: string, p: string) => {
-    setEmail(e);
-    setPassword(p);
-    setError('');
-    setBusy(true);
-    try {
-      await login(e, p);
       router.replace('/');
     } catch (err) {
       setError(err instanceof ApiError && err.status === 401 ? 'Invalid email or password.' : (err as Error).message);
@@ -90,7 +69,7 @@ export default function LoginScreen() {
                 Welcome <Text style={{ color: colors.gold }}>Back</Text>
               </Text>
               <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center' }}>
-                Sign in to your royal account.
+                Sign in with your email and password.
               </Text>
             </View>
 
@@ -102,52 +81,58 @@ export default function LoginScreen() {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoComplete="email"
+                placeholder="Enter your email"
               />
-              <Field
-                label="Password"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoComplete="current-password"
-              />
+              <View style={{ gap: 6 }}>
+                <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '600' }}>Password</Text>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    backgroundColor: colors.surface,
+                    borderColor: colors.cardBorder,
+                    borderWidth: 1,
+                    borderRadius: 12,
+                    paddingHorizontal: 14,
+                  }}
+                >
+                  <TextInput
+                    accessibilityLabel="Password"
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry={!showPassword}
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    placeholderTextColor="#6B6B6B"
+                    style={{
+                      flex: 1,
+                      paddingVertical: 12,
+                      color: colors.text,
+                      fontSize: 15,
+                    }}
+                  />
+                  <Pressable
+                    onPress={() => setShowPassword(!showPassword)}
+                    hitSlop={8}
+                    accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    <Ionicons
+                      name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                      size={20}
+                      color={colors.textMuted}
+                    />
+                  </Pressable>
+                </View>
+              </View>
+
               <ErrorText message={error} />
               <PrimaryButton
                 title={busy ? 'Authenticating…' : 'Sign in'}
                 onPress={submit}
-                disabled={busy || !email || !password}
+                disabled={busy || !email.trim() || !password}
                 icon={<Ionicons name="log-in" size={17} color={colors.onGold} />}
               />
               {busy && <ActivityIndicator color={colors.gold} />}
-            </View>
-
-            {/* Real DB Accounts */}
-            <View style={{ borderTopWidth: 1, borderColor: 'rgba(255, 255, 255, 0.08)', paddingTop: 14, gap: 10 }}>
-              <Text style={{ color: colors.gold, fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1 }}>
-                Real Local DB Accounts (PostgreSQL):
-              </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {REAL_STAFF_ACCOUNTS.map((u) => (
-                  <Pressable
-                    key={u.role}
-                    accessibilityRole="button"
-                    onPress={() => fillAndLogin(u.email, u.pass)}
-                    style={{
-                      backgroundColor: 'rgba(212, 166, 58, 0.1)',
-                      borderWidth: 1,
-                      borderColor: colors.cardBorder,
-                      borderRadius: 10,
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 6,
-                    }}
-                  >
-                    <Ionicons name={u.icon as any} size={14} color={colors.gold} />
-                    <Text style={{ color: colors.gold, fontSize: 12, fontWeight: '700' }}>{u.role}</Text>
-                  </Pressable>
-                ))}
-              </View>
             </View>
 
             {/* Navigation Links */}

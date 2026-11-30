@@ -55,3 +55,6 @@ export function Section({ title, children, className = '' }) {
 export function Empty({ children }) {
   return <p className="text-neutral-400">{children}</p>
 }
+
+export { default as Pagination } from '../../components/Pagination'
+export { default as CreateOrderModal } from '../../components/CreateOrderModal'

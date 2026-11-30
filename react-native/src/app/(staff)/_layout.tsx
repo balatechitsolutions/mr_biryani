@@ -23,13 +23,27 @@ export default function StaffLayout() {
   const canReports = canAccessStaffTab('reports', roles, permissions);
 
   const HeaderLeft = () => (
-    <View style={{ paddingLeft: 10 }}>
-      <Brand compact showText tone="gold" />
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 12, gap: 8 }}>
+      <Brand showText={false} size={36} />
+      <View
+        style={{
+          backgroundColor: 'rgba(212, 166, 58, 0.12)',
+          borderWidth: 1,
+          borderColor: 'rgba(212, 166, 58, 0.3)',
+          borderRadius: 6,
+          paddingHorizontal: 7,
+          paddingVertical: 3,
+        }}
+      >
+        <Text style={{ color: colors.gold, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 }}>
+          STAFF OPS
+        </Text>
+      </View>
     </View>
   );
 
   const HeaderRight = () => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 12 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginRight: 12 }}>
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push('/home')}
@@ -38,14 +52,14 @@ export default function StaffLayout() {
           borderWidth: 1,
           borderColor: colors.gold,
           borderRadius: 8,
-          paddingHorizontal: 10,
+          paddingHorizontal: 8,
           paddingVertical: 5,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 5,
+          gap: 4,
         }}
       >
-        <Ionicons name="sparkles" size={13} color={colors.gold} />
+        <Ionicons name="sparkles" size={12} color={colors.gold} />
         <Text style={{ color: colors.gold, fontSize: 11, fontWeight: '700' }}>Customer View</Text>
       </Pressable>
 
@@ -57,7 +71,7 @@ export default function StaffLayout() {
           borderWidth: 1,
           borderColor: colors.danger,
           borderRadius: 8,
-          paddingHorizontal: 10,
+          paddingHorizontal: 8,
           paddingVertical: 5,
           flexDirection: 'row',
           alignItems: 'center',

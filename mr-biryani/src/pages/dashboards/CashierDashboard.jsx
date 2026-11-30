@@ -34,6 +34,7 @@ import {
   DEFAULT_POS_MENU,
 } from './shared'
 import { Message, Shell } from './ui'
+import Pagination from '../../components/Pagination'
 
 const PAYMENT_METHODS = [
   { id: 'CASH', label: 'Cash Tender', icon: Banknote, color: 'text-emerald-400' },
@@ -57,6 +58,9 @@ export default function CashierDashboard() {
   const [unbilledFilter, setUnbilledFilter] = useState('ALL') // ALL, DINE_IN, TAKEAWAY, SERVED
   const [billsFilter, setBillsFilter] = useState('ALL') // ALL, OPEN, PAID
   const [search, setSearch] = useState('')
+  const [unbilledPage, setUnbilledPage] = useState(1)
+  const [billsPage, setBillsPage] = useState(1)
+  const cashierPageSize = 6
 
   // Current Checkout Bill & Order State
   const [bill, setBill] = useState(null)
@@ -539,6 +543,25 @@ export default function CashierDashboard() {
     })
   }, [bills, billsFilter, search, orders, getTableLabel])
 
+  // Reset page when filter or search changes
+  useEffect(() => {
+    setUnbilledPage(1)
+  }, [unbilledFilter, search])
+
+  useEffect(() => {
+    setBillsPage(1)
+  }, [billsFilter, search])
+
+  const pagedUnbilled = useMemo(() => {
+    const start = (unbilledPage - 1) * cashierPageSize
+    return filteredUnbilled.slice(start, start + cashierPageSize)
+  }, [filteredUnbilled, unbilledPage, cashierPageSize])
+
+  const pagedBills = useMemo(() => {
+    const start = (billsPage - 1) * cashierPageSize
+    return filteredBills.slice(start, start + cashierPageSize)
+  }, [filteredBills, billsPage, cashierPageSize])
+
   // Active table helper
   const currentTable = selectedOrder?.tableId
     ? tables.find((t) => t.id === selectedOrder.tableId)
@@ -754,7 +777,7 @@ export default function CashierDashboard() {
                 {/* Order Cards List */}
                 {filteredUnbilled.length > 0 ? (
                   <div className="space-y-2.5">
-                    {filteredUnbilled.map((o) => {
+                    {pagedUnbilled.map((o) => {
                       const isDineIn = Boolean(o.tableId)
                       const tableLabel = getTableLabel(o.tableId)
                       const itemsPreview = (o.items || [])
@@ -815,6 +838,14 @@ export default function CashierDashboard() {
                         </div>
                       )
                     })}
+
+                    <Pagination
+                      currentPage={unbilledPage}
+                      totalPages={Math.max(1, Math.ceil(filteredUnbilled.length / cashierPageSize))}
+                      totalItems={filteredUnbilled.length}
+                      pageSize={cashierPageSize}
+                      onPageChange={setUnbilledPage}
+                    />
                   </div>
                 ) : (
                   <div className={`${card} py-8 text-center text-xs text-neutral-400 space-y-2`}>
@@ -1023,7 +1054,7 @@ export default function CashierDashboard() {
 
                 {/* Bills List */}
                 <div className="space-y-2">
-                  {filteredBills.map((b) => {
+                  {pagedBills.map((b) => {
                     const orderId = b.order_id || b.orderId
                     const orderObj = orders.find((o) => o.id === orderId)
                     const isDineIn = Boolean(orderObj?.tableId)
@@ -1071,6 +1102,16 @@ export default function CashierDashboard() {
                       </div>
                     )
                   })}
+
+                  {filteredBills.length > 0 && (
+                    <Pagination
+                      currentPage={billsPage}
+                      totalPages={Math.max(1, Math.ceil(filteredBills.length / cashierPageSize))}
+                      totalItems={filteredBills.length}
+                      pageSize={cashierPageSize}
+                      onPageChange={setBillsPage}
+                    />
+                  )}
 
                   {filteredBills.length === 0 && (
                     <div className={`${card} py-6 text-center text-xs text-neutral-400`}>
