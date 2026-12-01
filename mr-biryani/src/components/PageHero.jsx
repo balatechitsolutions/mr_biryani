@@ -9,7 +9,7 @@ import { MotionStyles } from './Motion'
    No Tailwind config needed: animations come from Motion.jsx. */
 
 function PageHero({
-  eyebrow = 'MR. BIRIYANI',
+  eyebrow = 'Kailasam',
   title,
   highlight,
   subtitle,
@@ -22,8 +22,8 @@ function PageHero({
 }) {
   return (
     <section
-      className={`relative isolate flex items-center justify-center overflow-hidden bg-[#080808] px-5 text-center ${
-        compact ? 'min-h-[280px] py-16' : 'min-h-[380px] py-24'
+      className={`relative isolate flex items-center justify-center overflow-hidden bg-[#F3F7F3] px-5 text-center ${
+        compact ? 'min-h-[220px] py-12' : 'min-h-[320px] py-16'
       }`}
     >
       <MotionStyles />
@@ -36,9 +36,9 @@ function PageHero({
             style={{ backgroundImage: `url("${backgroundImage}")` }}
             aria-hidden="true"
           />
-          <div className="absolute inset-0 -z-10 bg-black/75" aria-hidden="true" />
+          <div className="absolute inset-0 -z-10 bg-white/90" aria-hidden="true" />
           <div
-            className="absolute inset-0 -z-10 bg-gradient-to-t from-[#080808] via-transparent to-[#5a1a1a]/40"
+            className="absolute inset-0 -z-10 bg-gradient-to-t from-[#F3F7F3] via-transparent to-[#F3F7F3]/40"
             aria-hidden="true"
           />
         </>
@@ -57,16 +57,16 @@ function PageHero({
 
       <div className="mx-auto max-w-4xl">
         <div
-          className="rise-in mb-5 inline-flex items-center gap-2 rounded-full border border-[#D4A63A]/40 bg-[#080808]/90 px-4 py-2 backdrop-blur"
+          className="rise-in mb-5 inline-flex items-center gap-2 rounded-full border border-[#166534]/40 bg-[#F3F7F3]/90 px-4 py-2 backdrop-blur"
         >
-          {Icon && <Icon size={15} className="text-orange-400" />}
-          <span className="text-xs font-bold uppercase tracking-[4px] text-[#D4A63A] sm:text-sm">
+          {Icon && <Icon size={15} className="text-orange-800" />}
+          <span className="text-xs font-bold uppercase tracking-[4px] text-[#166534] sm:text-sm">
             {eyebrow}
           </span>
         </div>
 
         <h1
-          className="rise-in font-serif text-4xl font-bold leading-tight text-white sm:text-5xl lg:text-6xl"
+          className="rise-in font-serif text-4xl font-bold leading-tight text-[#24352A] sm:text-5xl lg:text-6xl"
           style={{ animationDelay: '.15s' }}
         >
           {title}{' '}
@@ -75,7 +75,7 @@ function PageHero({
 
         {subtitle && (
           <p
-            className="rise-in mx-auto mt-6 max-w-2xl text-sm leading-8 text-neutral-200 sm:text-lg"
+            className="rise-in mx-auto mt-6 max-w-2xl text-sm leading-8 text-[#52665A] sm:text-lg"
             style={{ animationDelay: '.3s' }}
           >
             {subtitle}
@@ -107,14 +107,14 @@ function PageHero({
         {breadcrumb && (
           <nav
             aria-label="Breadcrumb"
-            className="rise-in mt-8 flex items-center justify-center gap-3 text-sm text-neutral-400"
+            className="rise-in mt-8 flex items-center justify-center gap-3 text-sm text-[#52665A]"
             style={{ animationDelay: '.6s' }}
           >
-            <Link to="/" className="transition hover:text-[#D4A63A]">
+            <Link to="/" className="transition hover:text-[#166534]">
               Home
             </Link>
             <span aria-hidden="true">/</span>
-            <span aria-current="page" className="font-semibold text-[#D4A63A]">
+            <span aria-current="page" className="font-semibold text-[#166534]">
               {highlight || title}
             </span>
           </nav>
@@ -123,7 +123,7 @@ function PageHero({
 
       {/* Gold-to-colour edge line */}
       <div
-        className="pointer-events-none absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-orange-500 via-[#D4A63A] to-fuchsia-500"
+        className="pointer-events-none absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-orange-500 via-[#DCFCE7] to-fuchsia-500"
         aria-hidden="true"
       />
     </section>

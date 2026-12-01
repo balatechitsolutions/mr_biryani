@@ -1,52 +1,207 @@
-// Curated default menu catalog for Mr. Biryani.
-// Matches the active database UUIDs in PostgreSQL menu_items so offline fallbacks & immediate renders
-// always post valid UUIDs to the orders API.
-
+// Proposed catalog; seed matching IDs on the Kailasam backend before ordering.
 export const DEFAULT_MENU = [
   {
-    id: '346e988e-438a-2741-eecd-08f57740b25c',
-    name: 'Biryani (Serve for One)',
-    items: [
-      { id: '6b780b50-7a8e-80b3-94d2-fec1e5563d17', name: 'Hyderabadi Dum Biryani', price: 170, description: 'Traditional slow dum-cooked chicken with fragrant aged basmati rice and royal spices.', available: true },
-      { id: '6f2fa89b-c15b-c2d4-423b-108709977154', name: 'Mr.Biryani Special', price: 200, description: 'Chef special boneless spicy chicken biryani infused with Andhra chili aroma.', available: true },
-      { id: '646199df-094b-00d4-3d60-c34603d75e3f', name: 'Fry-Piece Chicken Biryani', price: 180, description: 'Crispy fried Andhra spiced chicken pieces layered over steaming biryani rice.', available: true },
-      { id: '96d125f7-f8c7-4821-cc58-9b79254f292f', name: 'Guntur Chicken Biryani', price: 180, description: 'Fiery red chili marinade with authentic Guntur regional spices.', available: true },
-      { id: '943e0a68-a602-f153-5306-9c5dbd9d8425', name: 'Nellore Chicken Biryani', price: 180, description: 'Coastal Andhra delicacy cooked with tangy gongura and hand-pounded spices.', available: true },
-      { id: '1e0cc9fe-76e6-2ff9-9c3d-b2e7ef0e37ef', name: 'Mutton Biryani', price: 240, description: 'Tender baby mutton pieces marinated in rich curd and spices, slow dum-cooked.', available: true },
-      { id: '992d10f4-85e2-5765-ddcc-648e19b3fb8c', name: 'Panner Biryani', price: 160, description: 'Fresh malai paneer cubes tossed in rich biryani gravy and aromatic rice.', available: true },
-      { id: '672dbafd-e284-4e07-f54f-ebe294c2abcd', name: 'Egg Biryani', price: 130, description: 'Spiced boiled eggs simmered in rich gravy layered with basmati rice.', available: true },
-      { id: '7db2e561-a3be-92a3-4c04-5db06c50037f', name: 'Lollipop Chicken Biryani', price: 180, description: 'Golden crispy chicken lollipops nestled in fragrant dum biryani rice.', available: true },
-      { id: 'c0148870-cffe-6dbe-e5a2-2d9409a9f674', name: 'Mughlai Chicken Biryani', price: 200, description: 'Mildly spiced creamy Mughlai style biryani finished with brown onions and cashews.', available: true },
-    ],
+    "id": "63ac4b9f-7388-5acb-a113-37660c7f7d91",
+    "name": "South Indian Breakfast",
+    "items": [
+      {
+        "id": "4b3ee896-a960-57cc-aff4-6d4e082e1baf",
+        "name": "Thatte Idli",
+        "price": 40,
+        "description": "Vegetarian Thatte Idli.",
+        "available": true
+      },
+      {
+        "id": "d545361d-30de-5e7c-8cea-258d216079d5",
+        "name": "Vada",
+        "price": 45,
+        "description": "Vegetarian Vada.",
+        "available": true
+      },
+      {
+        "id": "08220277-928a-52d9-b9f4-6d9c84ec5225",
+        "name": "Buns",
+        "price": 45,
+        "description": "Vegetarian Buns.",
+        "available": true
+      },
+      {
+        "id": "4a7c82e8-f0ee-5616-8933-e42cf1e01b8b",
+        "name": "Curd Vada",
+        "price": 60,
+        "description": "Vegetarian Curd Vada.",
+        "available": true
+      },
+      {
+        "id": "86cf0c22-b15e-501c-a1eb-8986c74c18be",
+        "name": "Rice Bath",
+        "price": 65,
+        "description": "Vegetarian Rice Bath.",
+        "available": true
+      }
+    ]
   },
   {
-    id: 'b75a1e13-33f5-28e6-c875-2e685b8fd099',
-    name: 'Non-Veg Starters',
-    items: [
-      { id: '88d525d0-1bac-1195-692e-6c3c017e4801', name: 'Andhra Chicken Fry', price: 180, description: 'Deep-fried chicken sauteed with curry leaves, green chilies, and crushed pepper.', available: true },
-      { id: '3d91121b-b7db-3356-afb3-ab28af11b0ca', name: 'Andhra Chilly Chicken', price: 180, description: 'Spicy wok-tossed chicken chunks with Andhra green chilies and onions.', available: true },
-      { id: 'd467b1d1-92f5-affb-834e-7ce227429eb2', name: 'Guntur Chicken Fry', price: 180, description: 'Hot and spicy roasted chicken flavored with authentic Guntur red chilies.', available: true },
-      { id: 'dcee4c39-a65f-bb32-5333-6408545d7bcf', name: 'Nellore Chicken Fry', price: 180, description: 'Coastal Andhra special spiced chicken with intense garlic and pepper tempering.', available: true },
-      { id: 'd0b75fb7-9f62-7371-b68e-e7479e7140cd', name: 'Chicken Ghee Roast', price: 180, description: 'Slow-roasted chicken in pure desi ghee with a rich tangy masala paste.', available: true },
-      { id: '032adde3-228b-0983-de4e-43e3ebb9d45d', name: 'Andhra Mutton Fry', price: 240, description: 'Tender succulent mutton pieces dry roasted with caramelized onions and Andhra spices.', available: true },
-      { id: 'd3dd81a8-dea0-59e7-a508-e6f53ffe5975', name: 'Mutton Pepper Dry', price: 240, description: 'Crushed black pepper and roasted spices coating soft boneless mutton.', available: true },
-      { id: '05759be6-afc4-f225-213e-f1f8e9ff6329', name: 'Andhra Fish Fry', price: 220, description: 'Crispy pan-fried fish fillets coated with traditional Andhra spice marinade.', available: true },
-      { id: 'bdd877b5-aea5-d376-b7a0-28de860c4505', name: 'Prawns Ghee Roast', price: 240, description: 'Juicy prawns tossed in aromatic ghee and fiery Kundapur-style masala.', available: true },
-      { id: 'cce27d45-2676-daeb-1aa2-069afa1dbf75', name: 'Kshatriya Chicken Wings', price: 180, description: 'Crispy fried chicken wings tossed in secret spice mix.', available: true },
-      { id: '98fb4cc7-12b9-71a0-9d31-7e33bd6729c4', name: 'Kakinada Chicken Fry', price: 180, description: 'Kakinada seaport style fried chicken sauteed with aromatic curry leaves.', available: true },
-    ],
+    "id": "beee6ad5-72b7-5f25-816d-50513b98b376",
+    "name": "Dosa Varieties",
+    "items": [
+      {
+        "id": "86366257-c9fa-5c10-8c0b-7c191c467a80",
+        "name": "Plain Dosa",
+        "price": 80,
+        "description": "Vegetarian Plain Dosa.",
+        "available": true
+      },
+      {
+        "id": "61c33bf6-29cb-5f2a-9951-408f808befec",
+        "name": "Masala Dosa",
+        "price": 90,
+        "description": "Vegetarian Masala Dosa.",
+        "available": true
+      },
+      {
+        "id": "b6602bb2-003c-5232-b29f-31915e23e73b",
+        "name": "Set Dosa",
+        "price": 90,
+        "description": "Vegetarian Set Dosa.",
+        "available": true
+      },
+      {
+        "id": "3c07e2fd-2da2-5e75-aad9-df76076ef4b3",
+        "name": "Onion Uttapam",
+        "price": 105,
+        "description": "Vegetarian Onion Uttapam.",
+        "available": true
+      },
+      {
+        "id": "a2f6f336-ab94-5b07-ab6e-773603487be3",
+        "name": "Rava Dosa",
+        "price": 105,
+        "description": "Vegetarian Rava Dosa.",
+        "available": true
+      }
+    ]
   },
   {
-    id: '134b2164-e9ff-c2a4-3321-637bd860d0c2',
-    name: 'Family Pack Biryani (Serve for 3 to 4 Persons)',
-    items: [
-      { id: 'da3e4eca-71ee-6458-1014-6bb49099947f', name: 'Hyderabadi Dum Biryani (Family)', price: 460, description: 'Generous feast of Hyderabadi dum biryani served with raita and mirchi ka salan.', available: true },
-      { id: '80737202-fe00-6334-f658-efa9664cee29', name: 'Mr.Biryani Special (Family)', price: 550, description: 'Large portion of chef special chicken biryani perfect for 3 to 4 people.', available: true },
-      { id: 'ff64440b-c494-dca2-2ac1-0c0742c9c8e7', name: 'Fry-Piece Chicken Biryani (Family)', price: 490, description: 'Heaping portions of biryani topped with double spicy fry pieces.', available: true },
-      { id: '1c2a249d-a26a-9ffb-c133-052600918ac7', name: 'Guntur Chicken Biryani (Family)', price: 490, description: 'Family portion of Guntur spiced royal biryani.', available: true },
-      { id: '60c11c84-d1f2-1848-0262-4902fd6752e2', name: 'Mutton Biryani (Family)', price: 670, description: 'Generous royal mutton biryani prepared with choice cuts and saffron rice.', available: true },
-      { id: '6e6ba238-8a48-490a-63ee-42734b7b821e', name: 'Lollipop Chicken Biryani (Family)', price: 490, description: 'Family sized aromatic biryani served with crisp chicken lollipops.', available: true },
-      { id: '6712c4e1-c91e-8112-0aee-92855b206a55', name: 'Mughlai Chicken Biryani (Family)', price: 550, description: 'Royal rich feast with rich dry fruits, mild creaminess, and tender chicken.', available: true },
-    ],
+    "id": "929ca226-b9e6-5e54-b914-896b1df30104",
+    "name": "Vegetarian Starters",
+    "items": [
+      {
+        "id": "c333b5cb-91a2-5667-8f6e-faa43fd58666",
+        "name": "Paneer 65",
+        "price": 180,
+        "description": "Vegetarian Paneer 65.",
+        "available": true
+      },
+      {
+        "id": "105afc6d-36b4-5fec-92a9-c0919ae53dbb",
+        "name": "Gobi Manchurian",
+        "price": 150,
+        "description": "Vegetarian Gobi Manchurian.",
+        "available": true
+      },
+      {
+        "id": "4329c9bc-f39c-5ae4-9b2c-98b54dc53092",
+        "name": "Paneer Tikka",
+        "price": 190,
+        "description": "Vegetarian Paneer Tikka.",
+        "available": true
+      }
+    ]
   },
+  {
+    "id": "87d93238-afae-5f89-979c-8367e65097b3",
+    "name": "Meals and Rice",
+    "items": [
+      {
+        "id": "3680726c-3d02-5e6d-9c51-7c13c409bed2",
+        "name": "South Indian Meals",
+        "price": 150,
+        "description": "Vegetarian South Indian Meals.",
+        "available": true
+      },
+      {
+        "id": "725a4fd6-4381-534d-a6a4-54cec14e2506",
+        "name": "North Indian Meals",
+        "price": 180,
+        "description": "Vegetarian North Indian Meals.",
+        "available": true
+      },
+      {
+        "id": "4da3b3fd-5037-5244-a2e8-6c474e5ea061",
+        "name": "Veg Biryani",
+        "price": 160,
+        "description": "Vegetarian Veg Biryani.",
+        "available": true
+      },
+      {
+        "id": "c74924f3-9f49-5ee8-8d6c-edf38747817b",
+        "name": "Paneer Biryani",
+        "price": 180,
+        "description": "Vegetarian Paneer Biryani.",
+        "available": true
+      },
+      {
+        "id": "52376053-065b-5787-8fc5-c8c78abae713",
+        "name": "Veg Fried Rice",
+        "price": 150,
+        "description": "Vegetarian Veg Fried Rice.",
+        "available": true
+      },
+      {
+        "id": "0757746c-8f0e-5936-a430-be5ff00509e1",
+        "name": "Veg Noodles",
+        "price": 150,
+        "description": "Vegetarian Veg Noodles.",
+        "available": true
+      }
+    ]
+  },
+  {
+    "id": "b71d9bf4-7774-5295-930f-6a17a263a922",
+    "name": "Chaats",
+    "items": [
+      {
+        "id": "221db60c-548e-5ac9-bd92-97eba6aebee1",
+        "name": "Pani Puri",
+        "price": 70,
+        "description": "Vegetarian Pani Puri.",
+        "available": true
+      },
+      {
+        "id": "6807dbdb-da20-5368-91b7-bef3c12e1a3f",
+        "name": "Dahi Puri",
+        "price": 90,
+        "description": "Vegetarian Dahi Puri.",
+        "available": true
+      }
+    ]
+  },
+  {
+    "id": "1fb6d663-0b9d-5ca9-8145-d41f4e7d1cbe",
+    "name": "Beverages",
+    "items": [
+      {
+        "id": "7ffd601a-8619-598b-be8f-fea6b562566d",
+        "name": "Coffee",
+        "price": 30,
+        "description": "Vegetarian Coffee.",
+        "available": true
+      },
+      {
+        "id": "48426edc-194f-5322-a316-034f7ce30340",
+        "name": "Tea",
+        "price": 30,
+        "description": "Vegetarian Tea.",
+        "available": true
+      },
+      {
+        "id": "542dcaa1-7115-5797-bb06-c4de68f4c464",
+        "name": "Oreo Milkshake",
+        "price": 120,
+        "description": "Vegetarian Oreo Milkshake.",
+        "available": true
+      }
+    ]
+  }
 ]

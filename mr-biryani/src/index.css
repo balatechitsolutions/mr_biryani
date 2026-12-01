@@ -8,17 +8,17 @@
 
 :root {
   font-family: 'Inter', sans-serif;
-  color: #ffffff;
-  background: #080808;
+  color: #24352A;
+  background: #F3F7F3;
 
-  --color-black: #080808;
-  --color-surface: #111010;
-  --color-burgundy: #321010;
-  --color-gold: #D4A63A;
+  --color-black: #F0FDF4;
+  --color-surface: #ffffff;
+  --color-burgundy: #166534;
+  --color-gold: #166534;
   --color-white: #ffffff;
-  --color-muted: #a3a3a3;
+  --color-muted: #52665A;
 
-  --font-heading: 'Playfair Display', serif;
+  --font-heading: 'Inter', sans-serif;
   --font-body: 'Inter', sans-serif;
 }
 
@@ -37,7 +37,7 @@ body {
   min-height: 100vh;
   font-family: var(--font-body);
   background: var(--color-black);
-  color: var(--color-white);
+  color: #1f2937;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -67,9 +67,8 @@ img {
   max-width: 100%;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+@layer base {
+  a { color: inherit; text-decoration: none; }
 }
 
 ::selection {
@@ -198,4 +197,33 @@ a {
     size: 80mm auto;
     margin: 0;
   }
+}
+
+@media screen {
+  .font-serif { font-family: var(--font-heading); }
+  h1,h2,h3 { letter-spacing: -.035em; }
+  input,select,textarea { color-scheme: light; }
+  input::placeholder,textarea::placeholder { color: #64756a; }
+  main article { box-shadow: 0 5px 22px #183b2010; }
+  .drop-shadow-md,.drop-shadow-lg { filter: none; }
+  .shadow-black\/70,.shadow-black\/40 { --tw-shadow-color: #183b2020; }
+  #home { background: linear-gradient(120deg,#f7faf6,#e4f1e5); }
+  #menu { background: #f7faf6; }
+  #about { background: #fff; }
+  footer { background: #e7f1e8 !important; }
+}
+
+@media screen {
+  body { color: #1f2937; }
+  input, textarea, select { color: #1f2937; }
+  input::placeholder, textarea::placeholder { color: #475569; opacity: 1; }
+  button:focus-visible, a:focus-visible { outline: 2px solid #166534; outline-offset: 3px; }
+}
+
+@media screen {
+  .kailasam-navbar { background: #fff; color: #1f2937; }
+  .kailasam-navbar .kailasam-nav-link { color: #374151; }
+  .kailasam-navbar .kailasam-nav-link:hover,
+  .kailasam-navbar .kailasam-nav-link[aria-current="page"] { color: #14532d; background: #dcfce7; }
+  .kailasam-navbar a:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
 }

@@ -38,9 +38,9 @@ import { Message, Shell } from './ui'
 import Pagination from '../../components/Pagination'
 
 const PAYMENT_METHODS = [
-  { id: 'CASH', label: 'Cash Tender', icon: Banknote, color: 'text-emerald-400' },
-  { id: 'UPI', label: 'UPI / QR Scan', icon: QrCode, color: 'text-sky-400' },
-  { id: 'CARD', label: 'Debit / Card', icon: CreditCard, color: 'text-amber-400' },
+  { id: 'CASH', label: 'Cash Tender', icon: Banknote, color: 'text-emerald-800' },
+  { id: 'UPI', label: 'UPI / QR Scan', icon: QrCode, color: 'text-sky-800' },
+  { id: 'CARD', label: 'Debit / Card', icon: CreditCard, color: 'text-amber-800' },
 ]
 
 export default function CashierDashboard() {
@@ -88,11 +88,10 @@ export default function CashierDashboard() {
   const load = useCallback(async () => {
     if (!branchId) return
     setLoading(true)
-    setError('')
     try {
       const [allOrders, allBills, tableList, menuRes] = await Promise.all([
-        ordersApi.list(branchId),
-        ordersApi.bills(branchId),
+        ordersApi.list(branchId).catch(() => []),
+        ordersApi.bills(branchId).catch(() => []),
         hasPermission('tables.read') ? floorApi.tables(branchId).catch(() => []) : Promise.resolve([]),
         menuApi.list().catch(() => null),
       ])
@@ -576,13 +575,13 @@ export default function CashierDashboard() {
   const orderStatusBadge = (status) => {
     switch (status) {
       case 'SERVED':
-        return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+        return 'bg-emerald-500/15 text-emerald-800 border-emerald-500/30'
       case 'READY':
-        return 'bg-sky-500/15 text-sky-400 border-sky-500/30'
+        return 'bg-sky-500/15 text-sky-800 border-sky-500/30'
       case 'PREPARING':
-        return 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+        return 'bg-amber-500/15 text-amber-800 border-amber-500/30'
       default:
-        return 'bg-neutral-800 text-neutral-300 border-neutral-700'
+        return 'bg-[#E8F0E9] text-[#52665A] border-neutral-700'
     }
   }
 
@@ -599,13 +598,13 @@ export default function CashierDashboard() {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-serif text-xl font-bold text-white flex items-center gap-2">
+            <h3 className="font-serif text-xl font-bold text-[#24352A] flex items-center gap-2">
               <span>Walk-in Billing & Till Operations</span>
-              <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">
+              <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 border border-emerald-500/30">
                 Live POS
               </span>
             </h3>
-            <p className="text-xs text-neutral-400">
+            <p className="text-xs text-[#52665A]">
               Bill seated walk-in table guests, punch counter takeaway orders, and tender multi-mode payments.
             </p>
           </div>
@@ -614,10 +613,10 @@ export default function CashierDashboard() {
             <button
               onClick={() => load()}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-neutral-300 hover:bg-white/10 hover:text-white transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D7E2D9] bg-[#E8F0E9] px-3 py-2 text-xs font-semibold text-[#52665A] hover:bg-[#E8F0E9] hover:text-[#24352A] transition"
               title="Refresh register"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-[#D4A63A]' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-[#166534]' : ''}`} />
               <span>Refresh</span>
             </button>
 
@@ -627,7 +626,7 @@ export default function CashierDashboard() {
                   setShowNewWalkIn(true)
                   setWalkInOrderType('DINE_IN')
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#E0B246] to-[#C39327] px-4 py-2 text-xs font-bold text-black shadow-lg shadow-[#D4A63A]/20 transition hover:brightness-110 active:scale-95"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#166534] to-[#166534] px-4 py-2 text-xs font-bold text-white shadow-lg shadow-[#166534]/20 transition hover:brightness-110 active:scale-95"
               >
                 <Plus className="h-4 w-4 stroke-[3]" />
                 <span>+ New Walk-in Order</span>
@@ -641,61 +640,61 @@ export default function CashierDashboard() {
           <div
             onClick={() => setActiveTab('UNBILLED')}
             className={`cursor-pointer rounded-2xl border p-5 transition ${unbilledOrders.length > 0
-              ? 'border-[#D4A63A] bg-gradient-to-br from-[#1d1610] to-[#111010] shadow-lg shadow-[#D4A63A]/10'
-              : 'border-white/10 bg-[#111010]'
+              ? 'border-[#166534] bg-gradient-to-br from-[#F3F7F3] to-[#F3F7F3] shadow-lg shadow-[#166534]/10'
+              : 'border-[#D7E2D9] bg-[#F3F7F3]'
               }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#52665A]">
                 Unbilled Walk-ins
               </span>
-              <AlertCircle className={`h-4 w-4 ${unbilledOrders.length > 0 ? 'text-[#D4A63A]' : 'text-neutral-500'}`} />
+              <AlertCircle className={`h-4 w-4 ${unbilledOrders.length > 0 ? 'text-[#166534]' : 'text-[#52665A]'}`} />
             </div>
-            <p className={`mt-2 text-2xl font-bold ${unbilledOrders.length > 0 ? 'text-[#D4A63A]' : 'text-white'}`}>
+            <p className={`mt-2 text-2xl font-bold ${unbilledOrders.length > 0 ? 'text-[#166534]' : 'text-[#24352A]'}`}>
               {unbilledOrders.length}
             </p>
-            <p className="mt-1 text-xs text-neutral-500">Orders placed, ready for bill</p>
+            <p className="mt-1 text-xs text-[#52665A]">Orders placed, ready for bill</p>
           </div>
 
           {hasPermission('tables.read') && (
             <div
               onClick={() => setActiveTab('TABLES')}
-              className="cursor-pointer rounded-2xl border border-white/10 bg-[#111010] p-5 hover:border-[#D4A63A]/50 transition"
+              className="cursor-pointer rounded-2xl border border-[#D7E2D9] bg-[#F3F7F3] p-5 hover:border-[#166534]/50 transition"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#52665A]">
                   Occupied Tables
                 </span>
-                <Utensils className="h-4 w-4 text-[#E0B246]" />
+                <Utensils className="h-4 w-4 text-[#166534]" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-[#E0B246]">{occupiedTables.length}</p>
-              <p className="mt-1 text-xs text-neutral-500">Seated walk-in dining tables</p>
+              <p className="mt-2 text-2xl font-bold text-[#166534]">{occupiedTables.length}</p>
+              <p className="mt-1 text-xs text-[#52665A]">Seated walk-in dining tables</p>
             </div>
           )}
 
           <div
             onClick={() => setActiveTab('BILLS')}
-            className="cursor-pointer rounded-2xl border border-white/10 bg-[#111010] p-5 hover:border-amber-400/50 transition"
+            className="cursor-pointer rounded-2xl border border-[#D7E2D9] bg-[#F3F7F3] p-5 hover:border-amber-400/50 transition"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#52665A]">
                 Open Bills
               </span>
-              <Clock className="h-4 w-4 text-amber-400" />
+              <Clock className="h-4 w-4 text-amber-800" />
             </div>
-            <p className="mt-2 text-2xl font-bold text-amber-400">{openBills.length}</p>
-            <p className="mt-1 text-xs text-neutral-500">Awaiting tender completion</p>
+            <p className="mt-2 text-2xl font-bold text-amber-800">{openBills.length}</p>
+            <p className="mt-1 text-xs text-[#52665A]">Awaiting tender completion</p>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#111010] p-5">
+          <div className="rounded-2xl border border-[#D7E2D9] bg-[#F3F7F3] p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#52665A]">
                 Till Revenue Today
               </span>
-              <IndianRupee className="h-4 w-4 text-[#D4A63A]" />
+              <IndianRupee className="h-4 w-4 text-[#166534]" />
             </div>
-            <p className="mt-2 text-2xl font-bold text-[#D4A63A]">₹{money(totalCollectedToday)}</p>
-            <p className="mt-1 text-xs text-neutral-500">{paidBills.length} bills settled</p>
+            <p className="mt-2 text-2xl font-bold text-[#166534]">₹{money(totalCollectedToday)}</p>
+            <p className="mt-1 text-xs text-[#52665A]">{paidBills.length} bills settled</p>
           </div>
         </div>
       </section>
@@ -705,13 +704,13 @@ export default function CashierDashboard() {
           {/* Left Column: Unbilled Orders Queue, Seated Tables, Bills Register (5 cols) */}
           <section className="space-y-5 lg:col-span-5">
             {/* Navigation View Switcher Tabs */}
-            <div className="flex rounded-xl border border-white/10 bg-black/60 p-1">
+            <div className="flex rounded-xl border border-[#D7E2D9] bg-[#E8F0E9] p-1">
               <button
                 onClick={() => setActiveTab('UNBILLED')}
                 className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
                   currentTab === 'UNBILLED'
-                    ? 'bg-[#D4A63A] text-black shadow-md'
-                    : 'text-neutral-400 hover:text-white'
+                    ? 'bg-[#166534] text-white shadow-md'
+                    : 'text-[#52665A] hover:text-[#24352A]'
                 }`}
               >
                 <FileText className="h-3.5 w-3.5" />
@@ -723,8 +722,8 @@ export default function CashierDashboard() {
                   onClick={() => setActiveTab('TABLES')}
                   className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
                     currentTab === 'TABLES'
-                      ? 'bg-[#D4A63A] text-black shadow-md'
-                      : 'text-neutral-400 hover:text-white'
+                      ? 'bg-[#166534] text-white shadow-md'
+                      : 'text-[#52665A] hover:text-[#24352A]'
                   }`}
                 >
                   <Utensils className="h-3.5 w-3.5" />
@@ -736,8 +735,8 @@ export default function CashierDashboard() {
                 onClick={() => setActiveTab('BILLS')}
                 className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
                   currentTab === 'BILLS'
-                    ? 'bg-[#D4A63A] text-black shadow-md'
-                    : 'text-neutral-400 hover:text-white'
+                    ? 'bg-[#166534] text-white shadow-md'
+                    : 'text-[#52665A] hover:text-[#24352A]'
                 }`}
               >
                 <Receipt className="h-3.5 w-3.5" />
@@ -750,10 +749,10 @@ export default function CashierDashboard() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-[#D4A63A]" />
-                    <h3 className="font-serif text-lg font-bold text-white">Orders Awaiting Bill</h3>
+                    <FileText className="h-4 w-4 text-[#166534]" />
+                    <h3 className="font-serif text-lg font-bold text-[#24352A]">Orders Awaiting Bill</h3>
                   </div>
-                  <span className="text-xs text-neutral-400">
+                  <span className="text-xs text-[#52665A]">
                     {filteredUnbilled.length} orders
                   </span>
                 </div>
@@ -770,8 +769,8 @@ export default function CashierDashboard() {
                       key={val}
                       onClick={() => setUnbilledFilter(val)}
                       className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${unbilledFilter === val
-                        ? 'bg-[#D4A63A] text-black font-semibold'
-                        : 'border border-white/10 bg-white/5 text-neutral-300 hover:bg-white/10'
+                        ? 'bg-[#166534] text-white font-semibold'
+                        : 'border border-[#D7E2D9] bg-[#E8F0E9] text-[#52665A] hover:bg-[#E8F0E9]'
                         }`}
                     >
                       {label}
@@ -795,14 +794,14 @@ export default function CashierDashboard() {
                       return (
                         <div
                           key={o.id}
-                          className="flex flex-col justify-between gap-3 rounded-2xl border border-[#D4A63A]/30 bg-gradient-to-br from-[#181410] to-[#100f0e] p-4 shadow-md transition hover:border-[#D4A63A]/70"
+                          className="flex flex-col justify-between gap-3 rounded-2xl border border-[#166534]/30 bg-gradient-to-br from-[#F3F7F3] to-[#F3F7F3] p-4 shadow-md transition hover:border-[#166534]/70"
                         >
                           <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">
                               <span
                                 className={`rounded-lg px-2 py-0.5 text-xs font-bold ${isDineIn
-                                  ? 'bg-[#D4A63A] text-black'
-                                  : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                                  ? 'bg-[#166534] text-white'
+                                  : 'bg-emerald-500/20 text-emerald-800 border border-emerald-500/40'
                                   }`}
                               >
                                 {isDineIn ? `🍽️ ${tableLabel}` : '🛍️ Counter Takeaway'}
@@ -814,19 +813,19 @@ export default function CashierDashboard() {
                               >
                                 {o.status}
                               </span>
-                              <span className="font-mono text-xs text-neutral-400">
+                              <span className="font-mono text-xs text-[#52665A]">
                                 {shortId(o.id)}
                               </span>
                             </div>
 
                             {itemsPreview ? (
-                              <p className="line-clamp-1 text-xs text-neutral-300">
+                              <p className="line-clamp-1 text-xs text-[#52665A]">
                                 {itemsPreview}
                                 {extraCount}
                               </p>
                             ) : null}
 
-                            <p className="font-mono text-sm font-bold text-[#E0B246]">
+                            <p className="font-mono text-sm font-bold text-[#166534]">
                               ₹{money(o.total)}
                             </p>
                           </div>
@@ -834,7 +833,7 @@ export default function CashierDashboard() {
                           {hasPermission('billing.generate') && (
                             <button
                               onClick={() => createBill(o.id)}
-                              className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#E0B246] to-[#C39327] px-4 py-2 text-xs font-bold text-black shadow-md transition hover:brightness-110 active:scale-95"
+                              className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#166534] to-[#166534] px-4 py-2 text-xs font-bold text-white shadow-md transition hover:brightness-110 active:scale-95"
                             >
                               <Receipt className="h-3.5 w-3.5" />
                               <span>Bill Walk-in & Settle</span>
@@ -853,7 +852,7 @@ export default function CashierDashboard() {
                     />
                   </div>
                 ) : (
-                  <div className={`${card} py-8 text-center text-xs text-neutral-400 space-y-2`}>
+                  <div className={`${card} py-8 text-center text-xs text-[#52665A] space-y-2`}>
                     <p>No unbilled walk-in orders currently waiting in this filter.</p>
                     {hasPermission('orders.create') && (
                       <button
@@ -861,7 +860,7 @@ export default function CashierDashboard() {
                           setShowNewWalkIn(true)
                           setWalkInOrderType('DINE_IN')
                         }}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D4A63A] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#166534] hover:underline"
                       >
                         <Plus size={14} /> Punch a Walk-in Order now
                       </button>
@@ -876,10 +875,10 @@ export default function CashierDashboard() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Utensils className="h-4 w-4 text-[#D4A63A]" />
-                    <h3 className="font-serif text-lg font-bold text-white">Dining Tables Board</h3>
+                    <Utensils className="h-4 w-4 text-[#166534]" />
+                    <h3 className="font-serif text-lg font-bold text-[#24352A]">Dining Tables Board</h3>
                   </div>
-                  <span className="text-xs text-neutral-400">{tables.length} tables total</span>
+                  <span className="text-xs text-[#52665A]">{tables.length} tables total</span>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -898,67 +897,67 @@ export default function CashierDashboard() {
                       <div
                         key={tbl.id}
                         className={`flex flex-col justify-between rounded-xl border p-3.5 transition ${isOccupied
-                          ? 'border-[#D4A63A]/50 bg-gradient-to-br from-[#1c1611] to-[#12100e] shadow-md'
+                          ? 'border-[#166534]/50 bg-gradient-to-br from-[#F3F7F3] to-[#F3F7F3] shadow-md'
                           : isCleaning
-                            ? 'border-rose-500/30 bg-rose-950/15'
-                            : 'border-white/10 bg-[#111010]'
+                            ? 'border-rose-500/30 bg-rose-100'
+                            : 'border-[#D7E2D9] bg-[#F3F7F3]'
                           }`}
                       >
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <span className="font-bold text-white text-sm">{tbl.label}</span>
+                            <span className="font-bold text-[#24352A] text-sm">{tbl.label}</span>
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${isOccupied
-                                ? 'bg-[#D4A63A]/20 text-[#E0B246] border-[#D4A63A]/40'
+                                ? 'bg-[#DCFCE7]/20 text-[#166534] border-[#166534]/40'
                                 : isCleaning
-                                  ? 'bg-rose-500/20 text-rose-400 border-rose-500/40'
-                                  : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                                  ? 'bg-rose-500/20 text-rose-800 border-rose-500/40'
+                                  : 'bg-emerald-500/20 text-emerald-800 border-emerald-500/40'
                                 }`}
                             >
                               {tbl.status}
                             </span>
                           </div>
 
-                          <p className="text-[11px] text-neutral-400">
+                          <p className="text-[11px] text-[#52665A]">
                             Capacity: {tbl.capacity || 4} guests
                           </p>
 
                           {activeOrder ? (
-                            <div className="rounded-lg bg-black/40 p-2 border border-white/5 space-y-1">
+                            <div className="rounded-lg bg-[#E8F0E9] p-2 border border-[#D7E2D9] space-y-1">
                               <div className="flex justify-between text-xs">
-                                <span className="text-neutral-400">Ticket:</span>
-                                <span className="font-mono font-bold text-[#E0B246]">
+                                <span className="text-[#52665A]">Ticket:</span>
+                                <span className="font-mono font-bold text-[#166534]">
                                   ₹{money(activeOrder.total)}
                                 </span>
                               </div>
-                              <div className="flex justify-between text-[11px] text-neutral-400">
+                              <div className="flex justify-between text-[11px] text-[#52665A]">
                                 <span>Status:</span>
-                                <span className="font-semibold text-neutral-200">
+                                <span className="font-semibold text-[#52665A]">
                                   {activeOrder.status}
                                 </span>
                               </div>
                             </div>
                           ) : isOccupied ? (
-                            <p className="text-xs text-amber-300/80 italic">
+                            <p className="text-xs text-amber-800/80 italic">
                               Walk-in guest seated, awaiting ticket
                             </p>
                           ) : null}
                         </div>
 
                         {/* Action buttons */}
-                        <div className="mt-3 flex flex-wrap gap-1.5 pt-2 border-t border-white/10">
+                        <div className="mt-3 flex flex-wrap gap-1.5 pt-2 border-t border-[#D7E2D9]">
                           {activeOrder ? (
                             existingBill ? (
                               <button
                                 onClick={() => openBill(existingBill.id, activeOrder.id)}
-                                className="w-full flex items-center justify-center gap-1 rounded-lg bg-[#D4A63A] py-1.5 text-xs font-bold text-black hover:bg-[#E8BD57]"
+                                className="w-full flex items-center justify-center gap-1 rounded-lg bg-[#166534] py-1.5 text-xs font-bold text-white hover:bg-[#14532D]"
                               >
                                 <Receipt size={13} /> Open Bill (₹{money(existingBill.due)})
                               </button>
                             ) : (
                               <button
                                 onClick={() => createBill(activeOrder.id)}
-                                className="w-full flex items-center justify-center gap-1 rounded-lg bg-gradient-to-r from-[#E0B246] to-[#C39327] py-1.5 text-xs font-bold text-black hover:brightness-110"
+                                className="w-full flex items-center justify-center gap-1 rounded-lg bg-gradient-to-r from-[#166534] to-[#166534] py-1.5 text-xs font-bold text-white hover:brightness-110"
                               >
                                 <Receipt size={13} /> Bill Table Now
                               </button>
@@ -970,7 +969,7 @@ export default function CashierDashboard() {
                                 setWalkInOrderType('DINE_IN')
                                 setShowNewWalkIn(true)
                               }}
-                              className="w-full flex items-center justify-center gap-1 rounded-lg border border-[#D4A63A]/40 bg-[#D4A63A]/10 py-1.5 text-xs font-semibold text-[#E0B246] hover:bg-[#D4A63A]/20"
+                              className="w-full flex items-center justify-center gap-1 rounded-lg border border-[#166534]/40 bg-[#DCFCE7]/10 py-1.5 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/20"
                             >
                               <Plus size={13} /> Take Walk-in Order
                             </button>
@@ -986,7 +985,7 @@ export default function CashierDashboard() {
                           {isOccupied && (!activeOrder || (existingBill && existingBill.status === 'PAID')) && (
                             <button
                               onClick={() => handleTableCleaning(tbl.id, tbl.label)}
-                              className="w-full flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 py-1 text-[11px] text-neutral-300 hover:bg-white/10"
+                              className="w-full flex items-center justify-center gap-1 rounded-lg border border-[#D7E2D9] bg-[#E8F0E9] py-1 text-[11px] text-[#52665A] hover:bg-[#E8F0E9]"
                             >
                               <RotateCcw size={12} /> Release for Cleaning
                             </button>
@@ -1004,23 +1003,23 @@ export default function CashierDashboard() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Receipt className="h-4 w-4 text-[#D4A63A]" />
-                    <h3 className="font-serif text-lg font-bold text-white">Bills Register</h3>
+                    <Receipt className="h-4 w-4 text-[#166534]" />
+                    <h3 className="font-serif text-lg font-bold text-[#24352A]">Bills Register</h3>
                   </div>
                   <button
                     onClick={() => load()}
                     disabled={loading}
-                    className="rounded-lg p-1 text-neutral-400 hover:text-white"
+                    className="rounded-lg p-1 text-[#52665A] hover:text-[#24352A]"
                     title="Refresh bills"
                   >
-                    <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-[#D4A63A]' : ''}`} />
+                    <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-[#166534]' : ''}`} />
                   </button>
                 </div>
 
                 {/* Filter Pills & Search */}
                 <div className="space-y-2">
                   <div className="relative">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#52665A]" />
                     <input
                       className={`${field} py-1.5 pl-8 pr-3 text-xs`}
                       placeholder="Search table, order, or bill ID..."
@@ -1030,7 +1029,7 @@ export default function CashierDashboard() {
                     {search ? (
                       <button
                         onClick={() => setSearch('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#52665A] hover:text-[#24352A]"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -1047,8 +1046,8 @@ export default function CashierDashboard() {
                         key={f}
                         onClick={() => setBillsFilter(f)}
                         className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${billsFilter === f
-                          ? 'bg-[#D4A63A] text-black font-semibold shadow-sm'
-                          : 'border border-white/10 bg-white/5 text-neutral-300 hover:bg-white/10'
+                          ? 'bg-[#166534] text-white font-semibold shadow-sm'
+                          : 'border border-[#D7E2D9] bg-[#E8F0E9] text-[#52665A] hover:bg-[#E8F0E9]'
                           }`}
                       >
                         {label}
@@ -1072,23 +1071,23 @@ export default function CashierDashboard() {
                         key={b.id}
                         onClick={() => openBill(b.id, orderId)}
                         className={`group flex cursor-pointer items-center justify-between rounded-xl border p-3.5 transition ${isSelected
-                          ? 'border-[#D4A63A] bg-[#1a1612] shadow-md ring-1 ring-[#D4A63A]/40'
-                          : 'border-white/10 bg-[#111010] hover:border-white/20'
+                          ? 'border-[#166534] bg-[#F3F7F3] shadow-md ring-1 ring-[#166534]/40'
+                          : 'border-[#D7E2D9] bg-[#F3F7F3] hover:border-[#D7E2D9]'
                           }`}
                       >
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${isDineIn ? 'bg-[#D4A63A] text-black' : 'bg-neutral-800 text-neutral-300'
+                              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${isDineIn ? 'bg-[#166534] text-white' : 'bg-[#E8F0E9] text-[#52665A]'
                                 }`}
                             >
                               {tableLabel}
                             </span>
-                            <span className="font-mono text-xs text-neutral-400">
+                            <span className="font-mono text-xs text-[#52665A]">
                               {shortId(b.id)}
                             </span>
                           </div>
-                          <p className="font-mono text-xs text-neutral-300">
+                          <p className="font-mono text-xs text-[#52665A]">
                             Total: ₹{money(b.total)} {isPaid ? '' : `• Due: ₹${money(b.due)}`}
                           </p>
                         </div>
@@ -1096,13 +1095,13 @@ export default function CashierDashboard() {
                         <div className="flex items-center gap-2">
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${isPaid
-                              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                              : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                              ? 'bg-emerald-500/15 text-emerald-800 border border-emerald-500/30'
+                              : 'bg-amber-500/15 text-amber-800 border border-amber-500/30'
                               }`}
                           >
                             {b.status}
                           </span>
-                          <ChevronRight className="h-4 w-4 text-neutral-500 group-hover:text-white" />
+                          <ChevronRight className="h-4 w-4 text-[#52665A] group-hover:text-[#24352A]" />
                         </div>
                       </div>
                     )
@@ -1119,7 +1118,7 @@ export default function CashierDashboard() {
                   )}
 
                   {filteredBills.length === 0 && (
-                    <div className={`${card} py-6 text-center text-xs text-neutral-400`}>
+                    <div className={`${card} py-6 text-center text-xs text-[#52665A]`}>
                       No bills match the selected filter.
                     </div>
                   )}
@@ -1133,18 +1132,18 @@ export default function CashierDashboard() {
         {bill ? (
           <div className="space-y-6">
             {/* Bill Details Header Card */}
-            <div className="rounded-2xl border border-[#D4A63A]/40 bg-gradient-to-br from-[#17130f] to-[#0f0e0d] p-5 shadow-xl space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+            <div className="rounded-2xl border border-[#166534]/40 bg-gradient-to-br from-[#F3F7F3] to-[#F3F7F3] p-5 shadow-xl space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7E2D9] pb-4">
                 <div className="space-y-0.5">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#D4A63A]">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#166534]">
                     Active Settlement Bill
                   </span>
-                  <h3 className="font-serif text-xl font-bold text-white flex items-center gap-2">
+                  <h3 className="font-serif text-xl font-bold text-[#24352A] flex items-center gap-2">
                     <span>{shortId(bill.id)}</span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${bill.status === 'PAID'
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                        ? 'bg-emerald-500/20 text-emerald-800 border border-emerald-500/30'
+                        : 'bg-amber-500/20 text-amber-800 border border-amber-500/30'
                         }`}
                     >
                       {bill.status}
@@ -1156,7 +1155,7 @@ export default function CashierDashboard() {
                   <button
                     type="button"
                     onClick={handlePrintReceipt}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4A63A]/40 bg-[#D4A63A]/10 px-3 py-1.5 text-xs font-bold text-[#E0B246] hover:bg-[#D4A63A]/20 transition shadow-sm"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#166534]/40 bg-[#DCFCE7]/10 px-3 py-1.5 text-xs font-bold text-[#166534] hover:bg-[#DCFCE7]/20 transition shadow-sm"
                   >
                     <Printer size={14} /> Print Receipt
                   </button>
@@ -1166,7 +1165,7 @@ export default function CashierDashboard() {
                       setSelectedOrder(null)
                       setReceipt(null)
                     }}
-                    className="rounded-lg p-1.5 text-neutral-400 hover:text-white"
+                    className="rounded-lg p-1.5 text-[#52665A] hover:text-[#24352A]"
                     title="Close bill"
                   >
                     <X size={18} />
@@ -1176,23 +1175,23 @@ export default function CashierDashboard() {
 
               {/* Walk-in Customer & Table Info */}
               <div className="grid gap-3 sm:grid-cols-3 text-xs">
-                <div className="rounded-xl bg-black/40 p-3 border border-white/5">
-                  <span className="text-neutral-400 block mb-0.5">Order Type & Table</span>
-                  <p className="font-bold text-white">
+                <div className="rounded-xl bg-[#E8F0E9] p-3 border border-[#D7E2D9]">
+                  <span className="text-[#52665A] block mb-0.5">Order Type & Table</span>
+                  <p className="font-bold text-[#24352A]">
                     {selectedOrder?.tableId
                       ? `🍽️ Dine-in • ${getTableLabel(selectedOrder.tableId)}`
                       : '🛍️ Counter Takeaway'}
                   </p>
                 </div>
-                <div className="rounded-xl bg-black/40 p-3 border border-white/5">
-                  <span className="text-neutral-400 block mb-0.5">Order Reference</span>
-                  <p className="font-mono font-bold text-[#E0B246]">
+                <div className="rounded-xl bg-[#E8F0E9] p-3 border border-[#D7E2D9]">
+                  <span className="text-[#52665A] block mb-0.5">Order Reference</span>
+                  <p className="font-mono font-bold text-[#166534]">
                     {selectedOrder?.id ? shortId(selectedOrder.id) : shortId(bill.orderId || bill.order_id)}
                   </p>
                 </div>
-                <div className="rounded-xl bg-black/40 p-3 border border-white/5">
-                  <span className="text-neutral-400 block mb-0.5">Remaining Balance</span>
-                  <p className={`font-mono font-bold ${Number(bill.due) > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                <div className="rounded-xl bg-[#E8F0E9] p-3 border border-[#D7E2D9]">
+                  <span className="text-[#52665A] block mb-0.5">Remaining Balance</span>
+                  <p className={`font-mono font-bold ${Number(bill.due) > 0 ? 'text-amber-800' : 'text-emerald-800'}`}>
                     ₹{money(bill.due)}
                   </p>
                 </div>
@@ -1200,16 +1199,16 @@ export default function CashierDashboard() {
 
               {/* Ordered Items Breakdown */}
               {selectedOrder?.items && selectedOrder.items.length > 0 && (
-                <div className="rounded-xl bg-black/30 p-3.5 border border-white/5 space-y-2">
-                  <span className="text-xs font-semibold text-neutral-300 block">Itemized Food Ticket</span>
+                <div className="rounded-xl bg-[#E8F0E9] p-3.5 border border-[#D7E2D9] space-y-2">
+                  <span className="text-xs font-semibold text-[#52665A] block">Itemized Food Ticket</span>
                   <div className="divide-y divide-white/5 text-xs">
                     {selectedOrder.items.map((it, idx) => (
                       <div key={idx} className="flex items-center justify-between py-1.5">
-                        <span className="text-neutral-200">
-                          <span className="font-bold text-[#E0B246] mr-2">{it.quantity}x</span>
+                        <span className="text-[#52665A]">
+                          <span className="font-bold text-[#166534] mr-2">{it.quantity}x</span>
                           {it.name}
                         </span>
-                        <span className="font-mono text-neutral-300">
+                        <span className="font-mono text-[#52665A]">
                           ₹{money(it.lineSubtotal ?? (Number(it.unitPrice) * it.quantity))}
                         </span>
                       </div>
@@ -1219,18 +1218,18 @@ export default function CashierDashboard() {
               )}
 
               {/* Financial Summary */}
-              <div className="rounded-xl bg-black/50 p-3.5 border border-white/10 space-y-1.5 text-xs">
-                <div className="flex justify-between text-neutral-400">
+              <div className="rounded-xl bg-[#E8F0E9] p-3.5 border border-[#D7E2D9] space-y-1.5 text-xs">
+                <div className="flex justify-between text-[#52665A]">
                   <span>Food Subtotal:</span>
-                  <span className="font-mono text-neutral-200">₹{money(bill.subtotal)}</span>
+                  <span className="font-mono text-[#52665A]">₹{money(bill.subtotal)}</span>
                 </div>
-                <div className="flex justify-between text-neutral-400">
+                <div className="flex justify-between text-[#52665A]">
                   <span>Taxes (CGST + SGST 5%):</span>
-                  <span className="font-mono text-neutral-200">₹{money(bill.tax_total ?? bill.taxTotal)}</span>
+                  <span className="font-mono text-[#52665A]">₹{money(bill.tax_total ?? bill.taxTotal)}</span>
                 </div>
-                <div className="flex justify-between text-base font-bold text-white pt-2 border-t border-white/10">
+                <div className="flex justify-between text-base font-bold text-[#24352A] pt-2 border-t border-[#D7E2D9]">
                   <span>GRAND TOTAL:</span>
-                  <span className="font-mono text-[#E0B246]">₹{money(bill.total)}</span>
+                  <span className="font-mono text-[#166534]">₹{money(bill.total)}</span>
                 </div>
               </div>
             </div>
@@ -1240,21 +1239,21 @@ export default function CashierDashboard() {
               hasPermission('payments.collect') && (
                 <form
                   onSubmit={handlePayment}
-                  className="rounded-2xl border border-white/10 bg-[#111010] p-5 shadow-xl space-y-4"
+                  className="rounded-2xl border border-[#D7E2D9] bg-[#F3F7F3] p-5 shadow-xl space-y-4"
                 >
-                  <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                    <h4 className="font-serif text-base font-bold text-white flex items-center gap-2">
-                      <Banknote className="h-4 w-4 text-[#D4A63A]" />
+                  <div className="flex items-center justify-between border-b border-[#D7E2D9] pb-3">
+                    <h4 className="font-serif text-base font-bold text-[#24352A] flex items-center gap-2">
+                      <Banknote className="h-4 w-4 text-[#166534]" />
                       <span>Tender Payment for Walk-in Bill</span>
                     </h4>
-                    <span className="font-mono text-sm font-bold text-amber-400">
+                    <span className="font-mono text-sm font-bold text-amber-800">
                       Due: ₹{money(bill.due)}
                     </span>
                   </div>
 
                   {/* Method Selector */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-neutral-400">
+                    <label className="text-xs font-semibold text-[#52665A]">
                       Select Payment Method
                     </label>
                     <div className="grid grid-cols-3 gap-2">
@@ -1267,8 +1266,8 @@ export default function CashierDashboard() {
                             type="button"
                             onClick={() => setMethod(m.id)}
                             className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border p-3 transition ${active
-                              ? 'border-[#D4A63A] bg-[#D4A63A]/10 text-white ring-1 ring-[#D4A63A]'
-                              : 'border-white/10 bg-[#080808] text-neutral-400 hover:text-white'
+                              ? 'border-[#166534] bg-[#DCFCE7]/10 text-[#24352A] ring-1 ring-[#166534]'
+                              : 'border-[#D7E2D9] bg-[#F3F7F3] text-[#52665A] hover:text-[#24352A]'
                               }`}
                           >
                             <Icon className={`h-5 w-5 ${m.color}`} />
@@ -1281,18 +1280,18 @@ export default function CashierDashboard() {
 
                   {/* Tender Amount Input & Quick Currency Chips */}
                   <div className="space-y-2">
-                    <label className="text-xs font-semibold text-neutral-400">
+                    <label className="text-xs font-semibold text-[#52665A]">
                       Tender Amount (₹)
                     </label>
                     <div className="relative">
-                      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-neutral-400">
+                      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-[#52665A]">
                         ₹
                       </span>
                       <input
                         type="number"
                         step="0.01"
                         required
-                        className={`${field} py-2.5 pl-8 text-base font-bold text-white`}
+                        className={`${field} py-2.5 pl-8 text-base font-bold text-[#24352A]`}
                         placeholder="0.00"
                         value={amount}
                         onChange={(e) => setAmount(e.target.value)}
@@ -1304,7 +1303,7 @@ export default function CashierDashboard() {
                       <button
                         type="button"
                         onClick={() => setQuickAmount(bill.due)}
-                        className="rounded-lg border border-[#D4A63A]/50 bg-[#D4A63A]/10 px-2.5 py-1 text-xs font-bold text-[#E0B246] hover:bg-[#D4A63A]/20"
+                        className="rounded-lg border border-[#166534]/50 bg-[#DCFCE7]/10 px-2.5 py-1 text-xs font-bold text-[#166534] hover:bg-[#DCFCE7]/20"
                       >
                         Exact Due (₹{money(bill.due)})
                       </button>
@@ -1313,7 +1312,7 @@ export default function CashierDashboard() {
                           key={val}
                           type="button"
                           onClick={() => setQuickAmount(val)}
-                          className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-neutral-300 hover:bg-white/10"
+                          className="rounded-lg border border-[#D7E2D9] bg-[#E8F0E9] px-2.5 py-1 text-xs font-semibold text-[#52665A] hover:bg-[#E8F0E9]"
                         >
                           ₹{val}
                         </button>
@@ -1324,7 +1323,7 @@ export default function CashierDashboard() {
                   <button
                     type="submit"
                     disabled={loading || !amount || Number(amount) <= 0}
-                    className="w-full rounded-xl bg-gradient-to-r from-[#E0B246] via-[#D4A63A] to-[#C39327] py-3 text-sm font-bold text-black shadow-lg shadow-[#D4A63A]/20 hover:brightness-110 active:scale-[0.99] transition disabled:opacity-40"
+                    className="w-full rounded-xl bg-gradient-to-r from-[#166534] via-[#DCFCE7] to-[#166534] py-3 text-sm font-bold text-white shadow-lg shadow-[#166534]/20 hover:brightness-110 active:scale-[0.99] transition disabled:opacity-40"
                   >
                     Record {method} Payment of ₹{money(amount || 0)}
                   </button>
@@ -1332,14 +1331,14 @@ export default function CashierDashboard() {
               )
             ) : (
               /* Settled Card with Table Release Action */
-              <div className="rounded-2xl border border-emerald-500/40 bg-emerald-950/20 p-5 space-y-3">
-                <div className="flex items-center gap-2.5 text-emerald-400">
+              <div className="rounded-2xl border border-emerald-500/40 bg-emerald-100 p-5 space-y-3">
+                <div className="flex items-center gap-2.5 text-emerald-800">
                   <CheckCircle2 className="h-5 w-5" />
-                  <h4 className="font-serif text-base font-bold text-white">
+                  <h4 className="font-serif text-base font-bold text-[#24352A]">
                     Bill Fully Settled & Closed
                   </h4>
                 </div>
-                <p className="text-xs text-neutral-300">
+                <p className="text-xs text-[#52665A]">
                   Total ₹{money(bill.total)} has been paid in full. Receipt is ready to print.
                 </p>
 
@@ -1361,13 +1360,13 @@ export default function CashierDashboard() {
             {receipt && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between max-w-sm mx-auto px-1">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#52665A]">
                     Thermal POS Invoice (80mm)
                   </span>
                   <button
                     type="button"
                     onClick={handlePrintReceipt}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4A63A] px-3 py-1 text-xs font-bold text-black hover:bg-[#E8BD57] transition shadow-md"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#166534] px-3 py-1 text-xs font-bold text-white hover:bg-[#14532D] transition shadow-md"
                   >
                     <Printer size={13} /> Print
                   </button>
@@ -1379,19 +1378,19 @@ export default function CashierDashboard() {
                 >
                   <div className="text-center space-y-1">
                     <h4 className="font-serif text-lg font-bold tracking-wider text-black">
-                      MR. BIRIYANI
+                      Kailasam
                     </h4>
-                    <p className="text-[11px] font-semibold text-neutral-600">HOUSE OF ANDHRA FLAVOURS</p>
-                    <p className="text-[10px] text-neutral-500">Official Dining & POS Receipt</p>
+                    <p className="text-[11px] font-semibold text-[#52665A]">Pure Vegetarian Restaurant</p>
+                    <p className="text-[10px] text-[#52665A]">Official Dining & POS Receipt</p>
                   </div>
 
                   <div className="my-3 border-t border-dashed border-neutral-300" />
 
-                  <div className="flex justify-between text-[11px] text-neutral-600">
+                  <div className="flex justify-between text-[11px] text-[#52665A]">
                     <span>Order: {shortId(receipt.orderId)}</span>
                     <span>Type: {selectedOrder?.tableId ? getTableLabel(selectedOrder.tableId) : 'Counter'}</span>
                   </div>
-                  <div className="flex justify-between text-[11px] text-neutral-600">
+                  <div className="flex justify-between text-[11px] text-[#52665A]">
                     <span>Bill: {shortId(receipt.billId)}</span>
                     <span>{new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                   </div>
@@ -1437,7 +1436,7 @@ export default function CashierDashboard() {
                   <div className="space-y-1 text-[11px]">
                     <p className="font-bold text-neutral-800">Payments Tendered:</p>
                     {receipt.payments?.map((p) => (
-                      <div key={p.id} className="flex justify-between text-neutral-600">
+                      <div key={p.id} className="flex justify-between text-[#52665A]">
                         <span>
                           {p.method} ({timeOf(p.created_at || p.createdAt)})
                         </span>
@@ -1470,8 +1469,8 @@ export default function CashierDashboard() {
                   )}
 
                   <div className="my-4 border-t border-dashed border-neutral-300" />
-                  <p className="text-center text-[10px] text-neutral-500">
-                    Thank you for dining with Mr. Biryani! Come back soon.
+                  <p className="text-center text-[10px] text-[#52665A]">
+                    Thank you for dining with Kailasam! Come back soon.
                   </p>
                 </div>
 
@@ -1479,16 +1478,16 @@ export default function CashierDashboard() {
                 {showRefund ? (
                   <form
                     onSubmit={handleRequestRefund}
-                    className="rounded-xl border border-red-500/30 bg-red-950/20 p-4 space-y-3"
+                    className="rounded-xl border border-red-500/30 bg-red-100 p-4 space-y-3"
                   >
                     <div className="flex items-center justify-between">
-                      <h5 className="text-xs font-bold uppercase tracking-wider text-red-300">
+                      <h5 className="text-xs font-bold uppercase tracking-wider text-red-800">
                         Request Customer Refund
                       </h5>
                       <button
                         type="button"
                         onClick={() => setShowRefund(false)}
-                        className="text-neutral-400 hover:text-white"
+                        className="text-[#52665A] hover:text-[#24352A]"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -1496,7 +1495,7 @@ export default function CashierDashboard() {
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="text-[11px] font-semibold text-neutral-400">
+                        <label className="text-[11px] font-semibold text-[#52665A]">
                           Select Transaction
                         </label>
                         <select
@@ -1515,7 +1514,7 @@ export default function CashierDashboard() {
                       </div>
 
                       <div>
-                        <label className="text-[11px] font-semibold text-neutral-400">
+                        <label className="text-[11px] font-semibold text-[#52665A]">
                           Refund Amount (₹)
                         </label>
                         <input
@@ -1530,7 +1529,7 @@ export default function CashierDashboard() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-semibold text-neutral-400">
+                      <label className="text-[11px] font-semibold text-[#52665A]">
                         Reason for Refund
                       </label>
                       <input
@@ -1544,7 +1543,7 @@ export default function CashierDashboard() {
 
                     <button
                       type="submit"
-                      className="rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-500 transition"
+                      className="rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-[#24352A] hover:bg-red-500 transition"
                     >
                       Submit Refund for Approval
                     </button>
@@ -1557,7 +1556,7 @@ export default function CashierDashboard() {
                       <button
                         type="button"
                         onClick={() => setShowRefund(true)}
-                        className="text-xs text-neutral-400 hover:text-red-400 transition"
+                        className="text-xs text-[#52665A] hover:text-red-800 transition"
                       >
                         Need to issue a refund?
                       </button>
@@ -1568,13 +1567,13 @@ export default function CashierDashboard() {
             )}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-white/10 bg-[#111010]/50 p-12 text-center space-y-4">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#D4A63A]/10 text-[#D4A63A] ring-1 ring-[#D4A63A]/30">
+          <div className="rounded-2xl border border-dashed border-[#D7E2D9] bg-[#F3F7F3]/50 p-12 text-center space-y-4">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DCFCE7]/10 text-[#166534] ring-1 ring-[#166534]/30">
               <Receipt className="h-7 w-7" />
             </div>
             <div>
-              <h4 className="font-serif text-lg font-bold text-white">No Bill Selected</h4>
-              <p className="mt-1 text-xs text-neutral-400 max-w-sm mx-auto">
+              <h4 className="font-serif text-lg font-bold text-[#24352A]">No Bill Selected</h4>
+              <p className="mt-1 text-xs text-[#52665A] max-w-sm mx-auto">
                 Select an unbilled walk-in order from the queue, click a seated dining table, or punch a new walk-in order to begin checkout.
               </p>
             </div>
@@ -1585,7 +1584,7 @@ export default function CashierDashboard() {
                   setShowNewWalkIn(true)
                   setWalkInOrderType('DINE_IN')
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#E0B246] to-[#C39327] px-4 py-2.5 text-xs font-bold text-black shadow-md hover:brightness-110 active:scale-95 transition"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#166534] to-[#166534] px-4 py-2.5 text-xs font-bold text-white shadow-md hover:brightness-110 active:scale-95 transition"
               >
                 <Plus size={16} strokeWidth={3} />
                 <span>+ Punch New Walk-in Order</span>
@@ -1602,16 +1601,16 @@ export default function CashierDashboard() {
   {
     showNewWalkIn && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
-        <div className="relative w-full max-w-4xl rounded-2xl border border-[#D4A63A]/40 bg-[#12100e] shadow-2xl overflow-hidden my-6">
+        <div className="relative w-full max-w-4xl rounded-2xl border border-[#166534]/40 bg-[#F3F7F3] shadow-2xl overflow-hidden my-6">
           {/* Modal Header */}
-          <div className="flex items-center justify-between border-b border-white/10 bg-[#181410] px-6 py-4">
+          <div className="flex items-center justify-between border-b border-[#D7E2D9] bg-[#F3F7F3] px-6 py-4">
             <div>
-              <h3 className="font-serif text-lg font-bold text-white flex items-center gap-2">
-                <ShoppingBag className="h-5 w-5 text-[#D4A63A]" />
+              <h3 className="font-serif text-lg font-bold text-[#24352A] flex items-center gap-2">
+                <ShoppingBag className="h-5 w-5 text-[#166534]" />
                 <span>Punch Walk-in Customer Order</span>
               </h3>
-              <p className="text-xs text-neutral-400">
-                Select items from Andhra menu, assign table or counter, and bill immediately.
+              <p className="text-xs text-[#52665A]">
+                Select items from vegetarian menu, assign table or counter, and bill immediately.
               </p>
             </div>
             <button
@@ -1619,7 +1618,7 @@ export default function CashierDashboard() {
                 setShowNewWalkIn(false)
                 setWalkInItems({})
               }}
-              className="rounded-lg p-1.5 text-neutral-400 hover:text-white"
+              className="rounded-lg p-1.5 text-[#52665A] hover:text-[#24352A]"
             >
               <X size={20} />
             </button>
@@ -1632,7 +1631,7 @@ export default function CashierDashboard() {
               {/* Order Type & Table Selection */}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-semibold text-neutral-300 block mb-1">
+                  <label className="text-xs font-semibold text-[#52665A] block mb-1">
                     Service Type
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -1640,8 +1639,8 @@ export default function CashierDashboard() {
                       type="button"
                       onClick={() => setWalkInOrderType('DINE_IN')}
                       className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition ${walkInOrderType === 'DINE_IN'
-                        ? 'border-[#D4A63A] bg-[#D4A63A]/15 text-[#E0B246]'
-                        : 'border-white/10 bg-black/40 text-neutral-400 hover:text-white'
+                        ? 'border-[#166534] bg-[#DCFCE7]/15 text-[#166534]'
+                        : 'border-[#D7E2D9] bg-[#E8F0E9] text-[#52665A] hover:text-[#24352A]'
                         }`}
                     >
                       <Utensils size={13} /> Dine-in
@@ -1653,8 +1652,8 @@ export default function CashierDashboard() {
                         setWalkInTableId('')
                       }}
                       className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition ${walkInOrderType === 'TAKEAWAY'
-                        ? 'border-[#D4A63A] bg-[#D4A63A]/15 text-[#E0B246]'
-                        : 'border-white/10 bg-black/40 text-neutral-400 hover:text-white'
+                        ? 'border-[#166534] bg-[#DCFCE7]/15 text-[#166534]'
+                        : 'border-[#D7E2D9] bg-[#E8F0E9] text-[#52665A] hover:text-[#24352A]'
                         }`}
                     >
                       <ShoppingBag size={13} /> Takeaway
@@ -1664,7 +1663,7 @@ export default function CashierDashboard() {
 
                 {walkInOrderType === 'DINE_IN' ? (
                   <div>
-                    <label className="text-xs font-semibold text-neutral-300 block mb-1">
+                    <label className="text-xs font-semibold text-[#52665A] block mb-1">
                       Select Dining Table *
                     </label>
                     <select
@@ -1683,7 +1682,7 @@ export default function CashierDashboard() {
                   </div>
                 ) : (
                   <div>
-                    <label className="text-xs font-semibold text-neutral-300 block mb-1">
+                    <label className="text-xs font-semibold text-[#52665A] block mb-1">
                       Customer Name / Phone (Optional)
                     </label>
                     <input
@@ -1697,19 +1696,19 @@ export default function CashierDashboard() {
               </div>
 
               {/* Menu Category Pills & Search */}
-              <div className="space-y-2 pt-2 border-t border-white/10">
+              <div className="space-y-2 pt-2 border-t border-[#D7E2D9]">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#52665A]" />
                   <input
                     className={`${field} py-1.5 pl-8 pr-3 text-xs`}
-                    placeholder="Search Andhra biryani, starters, specials..."
+                    placeholder="Search dosas, starters, specials..."
                     value={walkInSearch}
                     onChange={(e) => setWalkInSearch(e.target.value)}
                   />
                   {walkInSearch && (
                     <button
                       onClick={() => setWalkInSearch('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#52665A] hover:text-[#24352A]"
                     >
                       <X size={14} />
                     </button>
@@ -1723,8 +1722,8 @@ export default function CashierDashboard() {
                       type="button"
                       onClick={() => setWalkInCategory(cat)}
                       className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${walkInCategory === cat
-                        ? 'bg-[#D4A63A] text-black font-bold shadow-sm'
-                        : 'border border-white/10 bg-white/5 text-neutral-300 hover:bg-white/10'
+                        ? 'bg-[#166534] text-white font-bold shadow-sm'
+                        : 'border border-[#D7E2D9] bg-[#E8F0E9] text-[#52665A] hover:bg-[#E8F0E9]'
                         }`}
                     >
                       {cat}
@@ -1741,32 +1740,32 @@ export default function CashierDashboard() {
                   return (
                     <div
                       key={dish.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/40 p-2.5 hover:border-[#D4A63A]/40 transition"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#D7E2D9] bg-[#E8F0E9] p-2.5 hover:border-[#166534]/40 transition"
                     >
                       <div>
-                        <p className="text-xs font-bold text-white">{dish.name}</p>
-                        <p className="font-mono text-xs font-bold text-[#E0B246]">
+                        <p className="text-xs font-bold text-[#24352A]">{dish.name}</p>
+                        <p className="font-mono text-xs font-bold text-[#166534]">
                           ₹{money(dish.price)}
                         </p>
                       </div>
 
                       <div className="flex items-center gap-2">
                         {countInTicket > 0 ? (
-                          <div className="flex items-center gap-1.5 rounded-lg border border-[#D4A63A]/40 bg-[#D4A63A]/10 px-2 py-1">
+                          <div className="flex items-center gap-1.5 rounded-lg border border-[#166534]/40 bg-[#DCFCE7]/10 px-2 py-1">
                             <button
                               type="button"
                               onClick={() => removeItemFromWalkIn(dish.id)}
-                              className="h-5 w-5 flex items-center justify-center rounded bg-black/60 text-white hover:bg-black font-bold text-xs"
+                              className="h-5 w-5 flex items-center justify-center rounded bg-[#E8F0E9] text-[#24352A] hover:bg-[#E8F0E9] font-bold text-xs"
                             >
                               -
                             </button>
-                            <span className="font-mono text-xs font-bold text-[#E0B246] px-1">
+                            <span className="font-mono text-xs font-bold text-[#166534] px-1">
                               {countInTicket}
                             </span>
                             <button
                               type="button"
                               onClick={() => addItemToWalkIn(dish)}
-                              className="h-5 w-5 flex items-center justify-center rounded bg-[#D4A63A] text-black font-bold text-xs hover:bg-[#E8BD57]"
+                              className="h-5 w-5 flex items-center justify-center rounded bg-[#166534] text-white font-bold text-xs hover:bg-[#14532D]"
                             >
                               +
                             </button>
@@ -1775,7 +1774,7 @@ export default function CashierDashboard() {
                           <button
                             type="button"
                             onClick={() => addItemToWalkIn(dish)}
-                            className="rounded-lg bg-white/10 px-3 py-1 text-xs font-semibold text-white hover:bg-[#D4A63A] hover:text-black transition"
+                            className="rounded-lg bg-[#E8F0E9] px-3 py-1 text-xs font-semibold text-[#24352A] hover:bg-[#14532D] hover:text-white transition"
                           >
                             Add +
                           </button>
@@ -1786,7 +1785,7 @@ export default function CashierDashboard() {
                 })}
 
                 {filteredCatalogItems.length === 0 && (
-                  <div className="py-6 text-center text-xs text-neutral-400">
+                  <div className="py-6 text-center text-xs text-[#52665A]">
                     No dishes found matching your search.
                   </div>
                 )}
@@ -1794,13 +1793,13 @@ export default function CashierDashboard() {
             </div>
 
             {/* Right Column: Ticket Summary & Actions (5 cols) */}
-            <div className="flex flex-col justify-between rounded-xl border border-white/10 bg-black/60 p-4 md:col-span-5">
+            <div className="flex flex-col justify-between rounded-xl border border-[#D7E2D9] bg-[#E8F0E9] p-4 md:col-span-5">
               <div className="space-y-3">
-                <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-neutral-300">
+                <div className="flex items-center justify-between border-b border-[#D7E2D9] pb-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#52665A]">
                     Walk-in Order Ticket
                   </span>
-                  <span className="text-[11px] font-semibold text-[#D4A63A]">
+                  <span className="text-[11px] font-semibold text-[#166534]">
                     {Object.values(walkInItems).reduce((acc, it) => acc + it.quantity, 0)} items
                   </span>
                 </div>
@@ -1810,22 +1809,22 @@ export default function CashierDashboard() {
                   {Object.values(walkInItems).map((it) => (
                     <div
                       key={it.menuItemId}
-                      className="flex items-center justify-between border-b border-white/5 pb-1.5"
+                      className="flex items-center justify-between border-b border-[#D7E2D9] pb-1.5"
                     >
                       <div className="space-y-0.5">
-                        <p className="font-semibold text-white">{it.name}</p>
-                        <p className="text-[10px] text-neutral-400">
+                        <p className="font-semibold text-[#24352A]">{it.name}</p>
+                        <p className="text-[10px] text-[#52665A]">
                           {it.quantity} &times; ₹{money(it.price)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-[#E0B246]">
+                        <span className="font-mono font-bold text-[#166534]">
                           ₹{money(it.price * it.quantity)}
                         </span>
                         <button
                           type="button"
                           onClick={() => clearWalkInItems(it.menuItemId)}
-                          className="text-neutral-500 hover:text-rose-400"
+                          className="text-[#52665A] hover:text-rose-800"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -1834,7 +1833,7 @@ export default function CashierDashboard() {
                   ))}
 
                   {Object.keys(walkInItems).length === 0 && (
-                    <div className="py-8 text-center text-xs text-neutral-500">
+                    <div className="py-8 text-center text-xs text-[#52665A]">
                       Click dishes on the left to add items to this walk-in ticket.
                     </div>
                   )}
@@ -1842,19 +1841,19 @@ export default function CashierDashboard() {
               </div>
 
               {/* Calculation & Submit buttons */}
-              <div className="space-y-3 pt-3 border-t border-white/10">
+              <div className="space-y-3 pt-3 border-t border-[#D7E2D9]">
                 <div className="space-y-1 text-xs">
-                  <div className="flex justify-between text-neutral-400">
+                  <div className="flex justify-between text-[#52665A]">
                     <span>Subtotal:</span>
-                    <span className="font-mono text-neutral-200">₹{money(walkInSubtotal)}</span>
+                    <span className="font-mono text-[#52665A]">₹{money(walkInSubtotal)}</span>
                   </div>
-                  <div className="flex justify-between text-neutral-400">
+                  <div className="flex justify-between text-[#52665A]">
                     <span>GST (5%):</span>
-                    <span className="font-mono text-neutral-200">₹{money(walkInTax)}</span>
+                    <span className="font-mono text-[#52665A]">₹{money(walkInTax)}</span>
                   </div>
-                  <div className="flex justify-between text-sm font-bold text-white pt-1 border-t border-white/10">
+                  <div className="flex justify-between text-sm font-bold text-[#24352A] pt-1 border-t border-[#D7E2D9]">
                     <span>Grand Total:</span>
-                    <span className="font-mono text-[#E0B246]">₹{money(walkInTotal)}</span>
+                    <span className="font-mono text-[#166534]">₹{money(walkInTotal)}</span>
                   </div>
                 </div>
 
@@ -1863,17 +1862,17 @@ export default function CashierDashboard() {
                     type="button"
                     disabled={loading || Object.keys(walkInItems).length === 0}
                     onClick={() => handleCreateWalkInOrder(true)}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E0B246] to-[#C39327] py-2.5 text-xs font-bold text-black shadow-lg shadow-[#D4A63A]/20 hover:brightness-110 active:scale-95 transition disabled:opacity-40"
+                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#166534] to-[#166534] py-2.5 text-xs font-bold text-white shadow-lg shadow-[#166534]/20 hover:brightness-110 active:scale-95 transition disabled:opacity-40"
                   >
                     <Receipt size={14} />
-                    <span>⚡ Place & Bill Walk-in Now (₹{money(walkInTotal)})</span>
+                    <span>âš¡ Place & Bill Walk-in Now (₹{money(walkInTotal)})</span>
                   </button>
 
                   <button
                     type="button"
                     disabled={loading || Object.keys(walkInItems).length === 0}
                     onClick={() => handleCreateWalkInOrder(false)}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 py-2 text-xs font-semibold text-neutral-300 hover:bg-white/10 hover:text-white transition disabled:opacity-40"
+                    className="w-full flex items-center justify-center gap-2 rounded-xl border border-[#D7E2D9] bg-[#E8F0E9] py-2 text-xs font-semibold text-[#52665A] hover:bg-[#E8F0E9] hover:text-[#24352A] transition disabled:opacity-40"
                   >
                     <span>🍳 Send to Kitchen (Bill Later)</span>
                   </button>

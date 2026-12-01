@@ -1,5 +1,5 @@
 
-const ORDERS_STORAGE_KEY = 'mrBiriyani_orders'
+const ORDERS_STORAGE_KEY = 'kailasam_orders'
 
 const normalizeEmail = (email) => {
   return String(email || '').trim().toLowerCase()

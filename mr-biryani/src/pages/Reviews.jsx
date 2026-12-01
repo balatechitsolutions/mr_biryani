@@ -45,56 +45,56 @@ export default function Reviews() {
     }
   }
 
-  const field = 'w-full rounded-xl border border-white/10 bg-[#080808] px-4 py-3 text-white outline-none focus:border-[#D4A63A]'
+  const field = 'w-full rounded-xl border border-[#D7E2D9] bg-[#F3F7F3] px-4 py-3 text-[#24352A] outline-none focus:border-[#166534]'
 
   return (
-    <main className="min-h-screen bg-[#080808] px-4 py-16 text-white sm:px-6">
+    <main className="min-h-screen bg-[#F3F7F3] px-4 py-16 text-[#24352A] sm:px-6">
       <div className="mx-auto max-w-2xl">
-        <p className="text-xs font-bold uppercase tracking-[3px] text-[#D4A63A]">Your feedback</p>
-        <h1 className="mt-3 font-serif text-4xl font-bold">Share your <span className="text-[#D4A63A]">experience</span></h1>
+        <p className="text-xs font-bold uppercase tracking-[3px] text-[#166534]">Your feedback</p>
+        <h1 className="mt-3 font-serif text-4xl font-bold">Share your <span className="text-[#166534]">experience</span></h1>
 
         {sent ? (
-          <p role="status" className="mt-8 rounded-lg border border-green-500/30 bg-green-500/10 p-4 text-sm text-green-300">
+          <p role="status" className="mt-8 rounded-lg border border-green-500/30 bg-green-500/10 p-4 text-sm text-green-800">
             Thank you! Your review has been sent and will appear once the restaurant approves it.
           </p>
         ) : null}
-        {error ? <p role="alert" className="mt-8 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">{error}</p> : null}
+        {error ? <p role="alert" className="mt-8 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-800">{error}</p> : null}
 
-        <form onSubmit={submit} className="mt-8 space-y-5 rounded-2xl border border-[#D4A63A]/20 bg-[#111010] p-6">
-          <label className="block text-sm text-neutral-300">Your name
+        <form onSubmit={submit} className="mt-8 space-y-5 rounded-2xl border border-[#166534]/20 bg-[#F3F7F3] p-6">
+          <label className="block text-sm text-[#52665A]">Your name
             <input required name="name" maxLength={120} value={form.name} onChange={change} className={`${field} mt-2`} />
           </label>
           <fieldset>
-            <legend className="mb-2 text-sm text-neutral-300">Rating</legend>
+            <legend className="mb-2 text-sm text-[#52665A]">Rating</legend>
             <div className="flex gap-1" role="radiogroup" aria-label="Rating">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? 's' : ''}`}
                   onClick={() => setRating(n)} className="p-1">
-                  <Star size={26} className={n <= rating ? 'fill-[#D4A63A] text-[#D4A63A]' : 'text-neutral-600'} />
+                  <Star size={26} className={n <= rating ? 'fill-[#D4A63A] text-[#166534]' : 'text-[#52665A]'} />
                 </button>
               ))}
             </div>
           </fieldset>
-          <label className="block text-sm text-neutral-300">Category
+          <label className="block text-sm text-[#52665A]">Category
             <select name="category" value={form.category} onChange={change} className={`${field} mt-2`}>
               {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
             </select>
           </label>
-          <label className="block text-sm text-neutral-300">Your review
+          <label className="block text-sm text-[#52665A]">Your review
             <textarea required name="comment" rows={4} maxLength={1000} value={form.comment} onChange={change} className={`${field} mt-2`} />
           </label>
-          <button type="submit" disabled={busy} className="w-full rounded-xl bg-[#D4A63A] px-5 py-4 font-bold text-black hover:bg-[#E8BD57] disabled:opacity-50">
+          <button type="submit" disabled={busy} className="w-full rounded-xl bg-[#166534] px-5 py-4 font-bold text-white hover:bg-[#14532D] disabled:opacity-50">
             {busy ? 'Sending…' : 'Send review'}
           </button>
         </form>
 
         <section className="mt-12 space-y-4">
           <h2 className="font-serif text-2xl font-bold">What our guests say</h2>
-          {published.length === 0 ? <p className="text-neutral-400">Reviews appear here once approved.</p> : null}
+          {published.length === 0 ? <p className="text-[#52665A]">Reviews appear here once approved.</p> : null}
           {published.map((r) => (
-            <article key={r.id} className="rounded-xl border border-[#D4A63A]/20 bg-[#111010] p-4">
+            <article key={r.id} className="rounded-xl border border-[#166534]/20 bg-[#F3F7F3] p-4">
               <p className="font-bold">{r.name} · {r.rating}★ · {r.category}</p>
-              <p className="mt-1 text-sm text-neutral-300">{r.comment}</p>
+              <p className="mt-1 text-sm text-[#52665A]">{r.comment}</p>
             </article>
           ))}
         </section>

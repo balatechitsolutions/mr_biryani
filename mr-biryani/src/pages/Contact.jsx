@@ -62,7 +62,7 @@ export default function Contact() {
   }
 
   const inputClass =
-    'w-full px-4 py-3.5 bg-white border border-gray-200 rounded-md text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#FFC107]/50 focus:border-[#FFC107] transition-all font-sans text-sm'
+    'w-full px-4 py-3.5 bg-white border border-gray-200 rounded-md text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#166534]/50 focus:border-[#166534] transition-all font-sans text-sm'
 
   return (
     <main
@@ -77,7 +77,7 @@ export default function Contact() {
       <MotionStyles />
 
       {/* Global dark overlay to match the image's dark ambiance */}
-      <div className="absolute inset-0 bg-[#0a0500]/85 z-0"></div>
+      <div className="absolute inset-0 bg-[#F3F7F3]/85 z-0"></div>
 
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap');
@@ -92,7 +92,7 @@ export default function Contact() {
         {/* HEADER */}
         <Reveal>
           <div className="flex flex-col items-center justify-center mb-12">
-            <h1 className="font-bold text-[#FFC107] text-4xl tracking-wide drop-shadow-md">
+            <h1 className="font-bold text-[#166534] text-4xl tracking-wide drop-shadow-md">
               Contact Us
             </h1>
             <div className="flex items-center gap-4 mt-3">
@@ -100,7 +100,7 @@ export default function Contact() {
                 <path d="M0 6H34M34 6L28 1M34 6L28 11" stroke="#FFC107" strokeWidth="2"/>
                 <circle cx="36" cy="6" r="3" fill="#FFC107"/>
               </svg>
-              <p className="font-semibold text-white text-lg drop-shadow-md">
+              <p className="font-semibold text-[#24352A] text-lg drop-shadow-md">
                 We are here to help you
               </p>
               <svg width="40" height="12" viewBox="0 0 40 12" fill="none" xmlns="http://www.w3.org/2000/svg" className="rotate-180">
@@ -114,45 +114,45 @@ export default function Contact() {
         <div className="flex flex-col md:flex-row gap-10 lg:gap-16">
           
           {/* LEFT: Contact Information */}
-          <div className="flex-1 flex flex-col justify-center space-y-8 pr-0 lg:pr-8 border-r-0 md:border-r border-[#FFC107]/20">
+          <div className="flex-1 flex flex-col justify-center space-y-8 pr-0 lg:pr-8 border-r-0 md:border-r border-[#166534]/20">
             <Reveal delay={100}>
               <div className="flex items-center gap-5">
-                <Phone className="text-[#FFC107] w-6 h-6 flex-shrink-0" fill="#FFC107" strokeWidth={0} />
-                <p className="text-white font-semibold text-base">+91 8884866644</p>
+                <Phone className="text-[#166534] w-6 h-6 flex-shrink-0" fill="#FFC107" strokeWidth={0} />
+                <p className="text-[#24352A] font-semibold text-base">+91 9019336604</p>
               </div>
             </Reveal>
 
             <Reveal delay={150}>
               <div className="flex items-start gap-5">
-                <MapPin className="text-[#FFC107] w-7 h-7 flex-shrink-0 mt-1" fill="#FFC107" strokeWidth={1} stroke="#0a0500" />
-                <p className="text-white font-semibold text-base leading-snug">
-                  1st cross, 75 |14A, Maruthi Nagar Main Rd, near Surya sweets, Madiwala New Extension, Madiwala, 1st Stage, BTM 1st Stage, Bengaluru, Karnataka 560068
+                <MapPin className="text-[#166534] w-7 h-7 flex-shrink-0 mt-1" fill="#FFC107" strokeWidth={1} stroke="#0a0500" />
+                <p className="text-[#24352A] font-semibold text-base leading-snug">
+                  Gangothri Circle, Old Madiwala, BTM 1st Stage, Bengaluru, Karnataka
                 </p>
               </div>
             </Reveal>
 
             <Reveal delay={200}>
               <div className="flex items-center gap-5">
-                <Mail className="text-[#FFC107] w-6 h-6 flex-shrink-0" fill="#FFC107" strokeWidth={1} stroke="#0a0500" />
-                <p className="text-white font-semibold text-base">info@mrbiryani.in</p>
+                <Mail className="text-[#166534] w-6 h-6 flex-shrink-0" fill="#FFC107" strokeWidth={1} stroke="#0a0500" />
+                <p className="text-[#24352A] font-semibold text-base">Email not confirmed</p>
               </div>
             </Reveal>
 
             <Reveal delay={250}>
               <div className="pt-4">
                 <div className="flex items-center gap-4 mb-4">
-                  <h3 className="text-white font-bold text-xl">Follow Us</h3>
-                  <div className="h-px bg-gradient-to-r from-[#FFC107] to-transparent w-16"></div>
+                  <h3 className="text-[#24352A] font-bold text-xl">Follow Us</h3>
+                  <div className="h-px bg-gradient-to-r from-[#DCFCE7] to-transparent w-16"></div>
                 </div>
                 <div className="flex gap-4">
-                  <a href="https://www.facebook.com/mr-biriyani-btm-1st-stage-bangalore/" aria-label="Facebook" className="w-10 h-10 rounded-md bg-[#1877F2] flex items-center justify-center transition-transform hover:-translate-y-1 shadow-lg">
-                    <FacebookIcon className="text-white w-6 h-6" />
+                  <a href="https://kailasamveg.com/" aria-label="Facebook" className="w-10 h-10 rounded-md bg-[#1877F2] flex items-center justify-center transition-transform hover:-translate-y-1 shadow-lg">
+                    <FacebookIcon className="text-[#24352A] w-6 h-6" />
                   </a>
-                  <a href="https://www.instagram.com/mr.biriyani_bangalore/" aria-label="Instagram" className="w-10 h-10 rounded-md bg-instagram flex items-center justify-center transition-transform hover:-translate-y-1 shadow-lg">
-                    <InstagramIcon className="text-white w-6 h-6" />
+                  <a href="https://kailasamveg.com/" aria-label="Instagram" className="w-10 h-10 rounded-md bg-instagram flex items-center justify-center transition-transform hover:-translate-y-1 shadow-lg">
+                    <InstagramIcon className="text-[#24352A] w-6 h-6" />
                   </a>
-                  <a href="www.youtube.com/@Mrbiryani5" aria-label="YouTube" className="w-10 h-10 rounded-md bg-[#FF0000] flex items-center justify-center transition-transform hover:-translate-y-1 shadow-lg">
-                    <YoutubeIcon className="text-white w-7 h-7" />
+                  <a href="https://kailasamveg.com/" aria-label="YouTube" className="w-10 h-10 rounded-md bg-[#FF0000] flex items-center justify-center transition-transform hover:-translate-y-1 shadow-lg">
+                    <YoutubeIcon className="text-[#24352A] w-7 h-7" />
                   </a>
                 </div>
               </div>
@@ -162,17 +162,17 @@ export default function Contact() {
           {/* RIGHT: Contact Form */}
           <Reveal delay={300} className="flex-1 flex flex-col justify-center">
             {sendError && (
-              <div role="alert" className="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+              <div role="alert" className="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-800">
                 {sendError}
               </div>
             )}
 
             {submitted && (
-              <div role="status" className="mb-6 flex items-start gap-3 rounded-lg border border-green-500/50 bg-[#110502]/90 backdrop-blur-md p-4 shadow-lg">
-                <CheckCircle2 size={20} className="shrink-0 text-green-400 mt-0.5" />
+              <div role="status" className="mb-6 flex items-start gap-3 rounded-lg border border-green-500/50 bg-[#F3F7F3]/90 backdrop-blur-md p-4 shadow-lg">
+                <CheckCircle2 size={20} className="shrink-0 text-green-800 mt-0.5" />
                 <div>
-                  <p className="text-sm font-bold text-green-400">Message received</p>
-                  <p className="mt-1 text-xs leading-5 text-neutral-300">
+                  <p className="text-sm font-bold text-green-800">Message received</p>
+                  <p className="mt-1 text-xs leading-5 text-[#52665A]">
                     Thank you. The restaurant has received your message and will reply by email.
                   </p>
                 </div>
@@ -212,7 +212,7 @@ export default function Contact() {
 
                 <button
                   type="submit"
-                  className="w-full bg-[#FFC107] hover:bg-[#ffcd38] text-black font-bold py-4 flex justify-center items-center gap-2 transition-colors group"
+                  className="w-full bg-[#166534] hover:bg-[#14532D] text-white font-bold py-4 flex justify-center items-center gap-2 transition-colors group"
                 >
                   Send Message
                   <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" strokeWidth={2.5} />
@@ -224,19 +224,19 @@ export default function Contact() {
 
         {/* BOTTOM: Interactive Google Map Banner */}
         <Reveal delay={400}>
-          <div className="mt-14 w-full rounded-2xl overflow-hidden flex flex-col md:flex-row border border-[#FFC107]/20 shadow-2xl bg-[#241710]">
+          <div className="mt-14 w-full rounded-2xl overflow-hidden flex flex-col md:flex-row border border-[#166534]/20 shadow-2xl bg-[#F3F7F3]">
             
-            <div className="p-8 md:w-1/3 flex flex-row md:flex-col items-center md:items-start md:justify-center gap-4 z-10 bg-[#241710] shadow-xl md:shadow-[10px_0_15px_-3px_rgba(0,0,0,0.5)]">
+            <div className="p-8 md:w-1/3 flex flex-row md:flex-col items-center md:items-start md:justify-center gap-4 z-10 bg-[#F3F7F3] shadow-xl md:shadow-[10px_0_15px_-3px_rgba(0,0,0,0.5)]">
               <div className="w-12 h-12 flex-shrink-0">
-                <MapPin className="text-[#FFC107] w-full h-full" fill="#FFC107" strokeWidth={1} stroke="#241710" />
+                <MapPin className="text-[#166534] w-full h-full" fill="#FFC107" strokeWidth={1} stroke="#241710" />
               </div>
               <div className="flex flex-col items-start gap-1">
-                <h3 className="text-[#FFC107] font-bold text-2xl">Find Us Here</h3>
+                <h3 className="text-[#166534] font-bold text-2xl">Find Us Here</h3>
                 <a 
-                  href="https://www.google.com/maps/search/Mr.+Biryani,+BTM+1st+Stage,+Bengaluru" 
+                  href="https://www.google.com/maps/search/Kailasam+Veg+Restaurant,+BTM+1st+Stage,+Bengaluru" 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="text-[#FFC107] font-semibold text-sm flex items-center gap-1 mt-1 hover:underline"
+                  className="text-[#166534] font-semibold text-sm flex items-center gap-1 mt-1 hover:underline"
                 >
                   View on Google Maps <ArrowRight className="w-4 h-4" />
                 </a>
@@ -246,8 +246,8 @@ export default function Contact() {
             <div className="md:w-2/3 h-72 md:h-auto min-h-[300px] relative bg-gray-200">
               {/* Fully interactive embedded Google Map */}
               <iframe 
-                title="Mr. Biryani Location"
-                src="https://maps.google.com/maps?q=Mr.+Biryani,+BTM+1st+Stage,+Bengaluru&t=&z=15&ie=UTF8&iwloc=&output=embed" 
+                title="Kailasam Location"
+                src="https://maps.google.com/maps?q=Kailasam+Veg+Restaurant,+BTM+1st+Stage,+Bengaluru&t=&z=15&ie=UTF8&iwloc=&output=embed" 
                 className="w-full h-full border-0 absolute inset-0 filter contrast-[1.05]" 
                 allowFullScreen="" 
                 loading="lazy" 

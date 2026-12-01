@@ -7,25 +7,25 @@ import { Loader2 } from 'lucide-react'
 
 const variants = {
   primary:
-    'bg-[#321010] text-white hover:bg-[#481515] hover:shadow-lg hover:shadow-[#321010]/40',
+    'bg-[#F3F7F3] text-[#24352A] hover:bg-[#F3F7F3] hover:shadow-lg hover:shadow-[#24352A]/40',
 
   secondary:
-    'border border-[#D4A63A] bg-[#111010] text-[#D4A63A] hover:bg-[#D4A63A] hover:text-black hover:shadow-lg hover:shadow-[#D4A63A]/25',
+    'border border-[#166534] bg-[#F3F7F3] text-[#166534] hover:bg-[#14532D] hover:text-white hover:shadow-lg hover:shadow-[#166534]/25',
 
   gold:
-    'bg-gradient-to-r from-[#D4A63A] via-[#E8BD57] to-[#D4A63A] bg-[length:200%_auto] text-black hover:bg-right hover:shadow-lg hover:shadow-[#D4A63A]/30',
+    'bg-[#166534] bg-[length:200%_auto] text-white hover:bg-right hover:shadow-lg hover:shadow-[#166534]/30',
 
   spice:
-    'bg-gradient-to-r from-[#D4A63A] via-[#E8BD57] to-[#C39327] bg-[length:200%_auto] text-black font-bold hover:bg-right hover:shadow-lg hover:shadow-[#D4A63A]/30',
+    'bg-[#166534] bg-[length:200%_auto] text-white font-bold hover:bg-right hover:shadow-lg hover:shadow-[#166534]/30',
 
   outline:
-    'border border-white/30 bg-[#080808]/60 text-white backdrop-blur hover:border-[#D4A63A] hover:text-[#D4A63A]',
+    'border border-[#D7E2D9] bg-[#F3F7F3]/60 text-[#24352A] backdrop-blur hover:border-[#166534] hover:text-[#166534]',
 
   ghost:
-    'text-neutral-300 hover:bg-white/10 hover:text-[#D4A63A]',
+    'text-[#52665A] hover:bg-[#E8F0E9] hover:text-[#166534]',
 
   dark:
-    'bg-[#181414] text-white hover:bg-[#321010] hover:text-[#D4A63A]',
+    'bg-[#F3F7F3] text-[#24352A] hover:bg-[#F3F7F3] hover:text-[#166534]',
 }
 
 const sizes = {
@@ -56,10 +56,10 @@ function Button({
 
   const styles = [
     'group relative isolate inline-flex items-center justify-center gap-2 overflow-hidden',
-    'rounded-lg font-semibold',
+    'rounded-xl font-semibold',
     'transition-all duration-300 ease-out',
     'hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97]',
-    'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D4A63A]',
+    'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#166534]',
     inactive ? 'pointer-events-none opacity-60' : '',
     fullWidth ? 'w-full' : '',
     variants[variant] || variants.primary,
@@ -74,7 +74,7 @@ function Button({
       {shine && shineVariants.includes(variant) && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 -left-full z-0 w-1/2 -skew-x-12 bg-white/30 transition-all duration-700 ease-out group-hover:left-[150%]"
+          className="pointer-events-none absolute inset-y-0 -left-full z-0 w-1/2 -skew-x-12 bg-[#E8F0E9] transition-all duration-700 ease-out group-hover:left-[150%]"
         />
       )}
 

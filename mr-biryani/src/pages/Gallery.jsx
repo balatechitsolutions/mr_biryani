@@ -6,6 +6,7 @@ import {
   X,
   
 } from 'lucide-react'
+import { getMenuImage } from '../data/menuImages'
 
 /* ---------- DATA & IMAGES ---------- */
 const IMG = {
@@ -16,15 +17,15 @@ const IMG = {
 const photos = [
   {
     id: 1,
-    title: 'Hyderabadi Dum Biryani',
+    title: 'Vegetable Biryani',
     category: 'Food',
-    image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=1200&q=80', 
+    image: getMenuImage('Food', 'Vegetable Biryani'),
   },
   {
     id: 2,
-    title: 'Tandoori Chicken Special',
+    title: 'Vegetarian Starters',
     category: 'Food',
-    image: 'https://images.unsplash.com/photo-1626074353765-517a681e40be?auto=format&fit=crop&w=1200&q=85',
+    image: getMenuImage('Food', 'Vegetarian Starters'),
   },
   {
     id: 3,
@@ -36,19 +37,19 @@ const photos = [
     id: 4,
     title: 'Traditional Curry',
     category: 'Food',
-    image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=1200&q=85',
+    image: getMenuImage('Food', 'Traditional Curry'),
   },
   {
     id: 5,
-    title: 'Fry-Piece Chicken Biryani',
+    title: 'Paneer Biryani',
     category: 'Food',
-    image: 'https://images.unsplash.com/photo-1633945274405-b6c8069047b0?auto=format&fit=crop&w=1200&q=85',
+    image: getMenuImage('Food', 'Paneer Biryani'),
   },
   {
     id: 6,
     title: 'Refreshing Beverages',
     category: 'Food',
-    image: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=1200&q=85',
+    image: getMenuImage('Food', 'Refreshing Beverages'),
   },
 ]
 
@@ -92,7 +93,7 @@ export default function Gallery() {
       }}
     >
       {/* Global dark overlay to match the image's dark ambiance */}
-      <div className="absolute inset-0 bg-[#0a0500]/85 z-0"></div>
+      <div className="absolute inset-0 bg-[#F3F7F3]/85 z-0"></div>
 
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap');
@@ -103,10 +104,10 @@ export default function Gallery() {
         
         {/* HEADER SECTION */}
         <div className="text-center mb-8 font-display">
-          <h1 className="font-bold text-[#FFC107] text-4xl md:text-5xl tracking-wide drop-shadow-md mb-2">
+          <h1 className="font-bold text-[#166534] text-4xl md:text-5xl tracking-wide drop-shadow-md mb-2">
             Gallery
           </h1>
-          <p className="font-medium text-white text-base md:text-lg drop-shadow-md">
+          <p className="font-medium text-[#24352A] text-base md:text-lg drop-shadow-md">
             A Glimpse of Our Food & Ambience
           </p>
         </div>
@@ -122,8 +123,8 @@ export default function Gallery() {
                 onClick={() => setActiveFilter(filter)}
                 className={`rounded-md border px-6 py-2 text-sm font-semibold transition-all duration-300 ${
                   isActive
-                    ? 'border-[#FFC107] bg-[#FFC107] text-black shadow-[0_0_15px_rgba(255,193,7,0.3)]'
-                    : 'border-neutral-600 bg-black/40 text-neutral-300 hover:border-[#FFC107] hover:text-[#FFC107]'
+                    ? 'border-[#166534] bg-[#166534] text-white shadow-[0_0_15px_rgba(255,193,7,0.3)]'
+                    : 'border-neutral-600 bg-[#E8F0E9] text-[#52665A] hover:border-[#166534] hover:text-[#166534]'
                 }`}
               >
                 {filter}
@@ -140,7 +141,7 @@ export default function Gallery() {
               key={photo.id}
               onClick={() => setSelectedPhoto(photo)}
               aria-label={`View ${photo.title}`}
-              className="group relative w-full overflow-hidden rounded-xl border-2 border-[#FFC107] transition-transform duration-300 hover:scale-[1.02] shadow-[0_0_20px_rgba(255,193,7,0.15)] bg-[#1a0a00]"
+              className="group relative w-full overflow-hidden rounded-xl border-2 border-[#166534] transition-transform duration-300 hover:scale-[1.02] shadow-[0_0_20px_rgba(255,193,7,0.15)] bg-[#F3F7F3]"
             >
               <div className="aspect-[4/3] w-full">
                 <img
@@ -158,17 +159,17 @@ export default function Gallery() {
 
         {/* EMPTY STATE */}
         {filteredPhotos.length === 0 && (
-          <div className="w-full text-center py-16 font-display border border-[#FFC107]/20 rounded-xl bg-black/40 backdrop-blur-sm mb-12">
-            <Camera size={40} className="mx-auto text-[#FFC107]/60 mb-4" />
-            <p className="text-xl font-bold text-white mb-2">No photos found</p>
-            <p className="text-neutral-400">Check back later for updates in this category.</p>
+          <div className="w-full text-center py-16 font-display border border-[#166534]/20 rounded-xl bg-[#E8F0E9] backdrop-blur-sm mb-12">
+            <Camera size={40} className="mx-auto text-[#166534]/60 mb-4" />
+            <p className="text-xl font-bold text-[#24352A] mb-2">No photos found</p>
+            <p className="text-[#52665A]">Check back later for updates in this category.</p>
           </div>
         )}
 
         {/* BOTTOM CALL TO ACTION */}
         <div className="flex items-center justify-center gap-3 font-display mt-2 mb-4 relative z-20">
-          <Camera size={28} className="text-[#FFC107]" fill="#FFC107" strokeWidth={0}/>
-          <h2 className="font-bold text-[#FFC107] text-2xl tracking-wide drop-shadow-md">
+          <Camera size={28} className="text-[#166534]" fill="#FFC107" strokeWidth={0}/>
+          <h2 className="font-bold text-[#166534] text-2xl tracking-wide drop-shadow-md">
             Relish the Flavours
           </h2>
         </div>
@@ -196,7 +197,7 @@ export default function Gallery() {
           <button
             type="button"
             onClick={() => setSelectedPhoto(null)}
-            className="absolute right-4 top-4 z-20 rounded-full border border-white/20 bg-[#111010] p-3 text-white transition hover:border-[#FFC107] hover:bg-[#FFC107] hover:text-black sm:right-8 sm:top-8"
+            className="absolute right-4 top-4 z-20 rounded-full border border-[#D7E2D9] bg-[#F3F7F3] p-3 text-[#24352A] transition hover:border-[#166534] hover:bg-[#14532D] hover:text-white sm:right-8 sm:top-8"
           >
             <X size={22} />
           </button>
@@ -205,7 +206,7 @@ export default function Gallery() {
             <button
               type="button"
               onClick={showPrevious}
-              className="absolute left-2 top-1/2 z-20 -translate-y-1/2 rounded-full border border-white/20 bg-[#111010] p-2.5 text-white transition hover:border-[#FFC107] hover:bg-[#FFC107] hover:text-black sm:left-8 sm:p-3"
+              className="absolute left-2 top-1/2 z-20 -translate-y-1/2 rounded-full border border-[#D7E2D9] bg-[#F3F7F3] p-2.5 text-[#24352A] transition hover:border-[#166534] hover:bg-[#14532D] hover:text-white sm:left-8 sm:p-3"
             >
               <ChevronLeft size={24} />
             </button>
@@ -215,22 +216,22 @@ export default function Gallery() {
             className="w-full max-w-5xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="relative border-4 border-[#FFC107] rounded-xl overflow-hidden shadow-[0_0_40px_rgba(255,193,7,0.2)]">
+            <div className="relative border-4 border-[#166534] rounded-xl overflow-hidden shadow-[0_0_40px_rgba(255,193,7,0.2)]">
               <img
                 src={selectedPhoto.image}
                 alt={selectedPhoto.title}
-                className="mx-auto max-h-[75vh] w-full object-contain bg-black"
+                className="mx-auto max-h-[75vh] w-full object-contain bg-[#E8F0E9]"
               />
             </div>
             
             <div className="mt-5 text-center">
-              <p className="text-xs font-bold uppercase tracking-[3px] text-[#FFC107]">
+              <p className="text-xs font-bold uppercase tracking-[3px] text-[#166534]">
                 {selectedPhoto.category}
               </p>
-              <h2 className="mt-2 text-xl font-bold text-white sm:text-2xl">
+              <h2 className="mt-2 text-xl font-bold text-[#24352A] sm:text-2xl">
                 {selectedPhoto.title}
               </h2>
-              <p className="mt-2 text-xs text-neutral-400">
+              <p className="mt-2 text-xs text-[#52665A]">
                 {selectedIndex + 1} of {filteredPhotos.length}
               </p>
             </div>
@@ -240,7 +241,7 @@ export default function Gallery() {
             <button
               type="button"
               onClick={showNext}
-              className="absolute right-2 top-1/2 z-20 -translate-y-1/2 rounded-full border border-white/20 bg-[#111010] p-2.5 text-white transition hover:border-[#FFC107] hover:bg-[#FFC107] hover:text-black sm:right-8 sm:p-3"
+              className="absolute right-2 top-1/2 z-20 -translate-y-1/2 rounded-full border border-[#D7E2D9] bg-[#F3F7F3] p-2.5 text-[#24352A] transition hover:border-[#166534] hover:bg-[#14532D] hover:text-white sm:right-8 sm:p-3"
             >
               <ChevronRight size={24} />
             </button>

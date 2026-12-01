@@ -223,21 +223,21 @@ export default function CreateOrderModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div className="relative flex flex-col w-full max-w-5xl max-h-[92vh] bg-[#0E0D0B] border border-[#D4A63A]/30 rounded-2xl shadow-2xl overflow-hidden text-white">
+      <div className="relative flex flex-col w-full max-w-5xl max-h-[92vh] bg-[#F3F7F3] border border-[#166534]/30 rounded-2xl shadow-2xl overflow-hidden text-[#24352A]">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-[#141210]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#D7E2D9] bg-[#F3F7F3]">
           <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-[#D4A63A]/15 border border-[#D4A63A]/30 text-[#D4A63A]">
+            <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-[#DCFCE7]/15 border border-[#166534]/30 text-[#166534]">
               <Sparkles size={18} />
             </div>
             <div>
-              <h2 className="font-serif text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+              <h2 className="font-serif text-lg sm:text-xl font-bold text-[#24352A] flex items-center gap-2">
                 Create New Order
-                <span className="text-xs font-normal font-sans text-[#D4A63A] bg-[#D4A63A]/10 border border-[#D4A63A]/30 px-2 py-0.5 rounded-full">
+                <span className="text-xs font-normal font-sans text-[#166534] bg-[#DCFCE7]/10 border border-[#166534]/30 px-2 py-0.5 rounded-full">
                   Staff Terminal
                 </span>
               </h2>
-              <p className="text-xs text-neutral-400">
+              <p className="text-xs text-[#52665A]">
                 Quick dining table ticketing & counter takeaway order generator
               </p>
             </div>
@@ -245,7 +245,7 @@ export default function CreateOrderModal({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-neutral-400 hover:text-white hover:bg-white/10 transition"
+            className="p-2 rounded-xl text-[#52665A] hover:text-[#24352A] hover:bg-[#E8F0E9] transition"
             title="Close modal"
           >
             <X size={20} />
@@ -254,29 +254,29 @@ export default function CreateOrderModal({
 
         {/* Alerts */}
         {error && (
-          <div className="mx-5 mt-3 p-3 rounded-xl border border-rose-500/40 bg-rose-950/30 text-rose-300 text-xs flex items-center gap-2">
+          <div className="mx-5 mt-3 p-3 rounded-xl border border-rose-500/40 bg-rose-100 text-rose-800 text-xs flex items-center gap-2">
             <AlertCircle size={16} className="shrink-0" />
             <span>{error}</span>
           </div>
         )}
         {successMsg && (
-          <div className="mx-5 mt-3 p-3 rounded-xl border border-emerald-500/40 bg-emerald-950/30 text-emerald-300 text-xs flex items-center gap-2">
+          <div className="mx-5 mt-3 p-3 rounded-xl border border-emerald-500/40 bg-emerald-100 text-emerald-800 text-xs flex items-center gap-2">
             <CheckCircle2 size={16} className="shrink-0" />
             <span>{successMsg}</span>
           </div>
         )}
 
         {/* Top Control Bar: Type & Table Selection */}
-        <div className="px-5 py-3 border-b border-white/10 bg-[#11100E] flex flex-wrap items-center gap-4 text-xs">
+        <div className="px-5 py-3 border-b border-[#D7E2D9] bg-[#F3F7F3] flex flex-wrap items-center gap-4 text-xs">
           {/* Order Type Chips */}
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-black/40 border border-white/10">
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#E8F0E9] border border-[#D7E2D9]">
             <button
               type="button"
               onClick={() => setOrderType('DINE_IN')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition ${
                 orderType === 'DINE_IN'
-                  ? 'bg-[#D4A63A] text-black shadow-sm'
-                  : 'text-neutral-300 hover:text-white'
+                  ? 'bg-[#166534] text-white shadow-sm'
+                  : 'text-[#52665A] hover:text-[#24352A]'
               }`}
             >
               <Utensils size={14} />
@@ -290,8 +290,8 @@ export default function CreateOrderModal({
               }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition ${
                 orderType === 'TAKEAWAY'
-                  ? 'bg-[#D4A63A] text-black shadow-sm'
-                  : 'text-neutral-300 hover:text-white'
+                  ? 'bg-[#166534] text-white shadow-sm'
+                  : 'text-[#52665A] hover:text-[#24352A]'
               }`}
             >
               <ShoppingBag size={14} />
@@ -302,12 +302,12 @@ export default function CreateOrderModal({
           {/* Table Selector (If Dine-In) */}
           {orderType === 'DINE_IN' && (
             <div className="flex items-center gap-2 min-w-[200px]">
-              <label htmlFor="table-select" className="text-neutral-400 font-medium">Table:</label>
+              <label htmlFor="table-select" className="text-[#52665A] font-medium">Table:</label>
               <select
                 id="table-select"
                 value={tableId}
                 onChange={(e) => setTableId(e.target.value)}
-                className="flex-1 rounded-lg border border-white/15 bg-[#181614] px-3 py-1.5 text-xs text-white outline-none focus:border-[#D4A63A]"
+                className="flex-1 rounded-lg border border-[#D7E2D9] bg-[#F3F7F3] px-3 py-1.5 text-xs text-[#24352A] outline-none focus:border-[#166534]"
               >
                 <option value="">-- Choose Dining Table --</option>
                 {tables.map((t) => (
@@ -321,14 +321,14 @@ export default function CreateOrderModal({
 
           {/* Customer / Guest Name */}
           <div className="flex items-center gap-2 flex-1 min-w-[180px]">
-            <label htmlFor="customer-input" className="text-neutral-400 font-medium">Guest:</label>
+            <label htmlFor="customer-input" className="text-[#52665A] font-medium">Guest:</label>
             <input
               id="customer-input"
               type="text"
               placeholder="Guest Name / Mobile (Optional)"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              className="flex-1 rounded-lg border border-white/15 bg-[#181614] px-3 py-1.5 text-xs text-white placeholder-neutral-500 outline-none focus:border-[#D4A63A]"
+              className="flex-1 rounded-lg border border-[#D7E2D9] bg-[#F3F7F3] px-3 py-1.5 text-xs text-[#24352A] placeholder-neutral-500 outline-none focus:border-[#166534]"
             />
           </div>
         </div>
@@ -336,22 +336,22 @@ export default function CreateOrderModal({
         {/* Main Content: 2-Columns */}
         <div className="flex-1 grid grid-cols-1 md:grid-cols-12 overflow-hidden min-h-0">
           {/* Left Column: Menu Catalog Explorer (7 cols) */}
-          <div className="md:col-span-7 flex flex-col border-b md:border-b-0 md:border-r border-white/10 overflow-hidden min-h-[320px]">
+          <div className="md:col-span-7 flex flex-col border-b md:border-b-0 md:border-r border-[#D7E2D9] overflow-hidden min-h-[320px]">
             {/* Search and Category Filter */}
-            <div className="p-3 border-b border-white/10 bg-[#11100E] space-y-2">
+            <div className="p-3 border-b border-[#D7E2D9] bg-[#F3F7F3] space-y-2">
               <div className="relative">
-                <Search size={14} className="absolute left-3 top-2.5 text-neutral-400" />
+                <Search size={14} className="absolute left-3 top-2.5 text-[#52665A]" />
                 <input
                   type="text"
-                  placeholder="Search biryanis, starters, drinks..."
+                  placeholder="Search dosas, starters, drinks..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#161412] pl-8 pr-3 py-1.5 text-xs text-white placeholder-neutral-500 outline-none focus:border-[#D4A63A]"
+                  className="w-full rounded-xl border border-[#D7E2D9] bg-[#F3F7F3] pl-8 pr-3 py-1.5 text-xs text-[#24352A] placeholder-neutral-500 outline-none focus:border-[#166534]"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-2 text-neutral-400 hover:text-white"
+                    className="absolute right-2.5 top-2 text-[#52665A] hover:text-[#24352A]"
                   >
                     <X size={14} />
                   </button>
@@ -366,8 +366,8 @@ export default function CreateOrderModal({
                     onClick={() => setSelectedCategory(cat)}
                     className={`whitespace-nowrap px-2.5 py-1 rounded-lg font-medium transition ${
                       selectedCategory === cat
-                        ? 'bg-[#D4A63A]/20 text-[#D4A63A] border border-[#D4A63A]/50 font-bold'
-                        : 'border border-white/10 bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-white'
+                        ? 'bg-[#DCFCE7]/20 text-[#166534] border border-[#166534]/50 font-bold'
+                        : 'border border-[#D7E2D9] bg-[#E8F0E9] text-[#52665A] hover:bg-[#E8F0E9] hover:text-[#24352A]'
                     }`}
                   >
                     {cat}
@@ -379,14 +379,14 @@ export default function CreateOrderModal({
             {/* Dishes Grid */}
             <div className="flex-1 overflow-y-auto p-3 space-y-2">
               {loading && (
-                <div className="py-12 text-center text-xs text-neutral-400 space-y-2">
-                  <RefreshCw size={18} className="mx-auto animate-spin text-[#D4A63A]" />
+                <div className="py-12 text-center text-xs text-[#52665A] space-y-2">
+                  <RefreshCw size={18} className="mx-auto animate-spin text-[#166534]" />
                   <p>Loading dishes…</p>
                 </div>
               )}
 
               {!loading && filteredItems.length === 0 && (
-                <p className="py-10 text-center text-xs text-neutral-500">
+                <p className="py-10 text-center text-xs text-[#52665A]">
                   No dishes found matching your query.
                 </p>
               )}
@@ -397,23 +397,23 @@ export default function CreateOrderModal({
                   return (
                     <div
                       key={dish.id}
-                      className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-white/5 bg-[#141210] hover:border-[#D4A63A]/30 transition"
+                      className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-[#D7E2D9] bg-[#F3F7F3] hover:border-[#166534]/30 transition"
                     >
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-xs text-white truncate">
+                          <span className="font-semibold text-xs text-[#24352A] truncate">
                             {dish.name}
                           </span>
-                          <span className="text-[10px] text-neutral-500 uppercase font-mono">
+                          <span className="text-[10px] text-[#52665A] uppercase font-mono">
                             {dish.categoryName}
                           </span>
                         </div>
                         {dish.description && (
-                          <p className="text-[11px] text-neutral-400 truncate mt-0.5">
+                          <p className="text-[11px] text-[#52665A] truncate mt-0.5">
                             {dish.description}
                           </p>
                         )}
-                        <p className="text-xs font-bold text-[#D4A63A] mt-0.5">
+                        <p className="text-xs font-bold text-[#166534] mt-0.5">
                           ₹{money(dish.price)}
                         </p>
                       </div>
@@ -421,19 +421,19 @@ export default function CreateOrderModal({
                       {/* Add / Stepper */}
                       <div className="flex items-center gap-1.5 shrink-0">
                         {qty > 0 ? (
-                          <div className="flex items-center gap-1.5 bg-black/40 border border-[#D4A63A]/40 rounded-lg p-0.5">
+                          <div className="flex items-center gap-1.5 bg-[#E8F0E9] border border-[#166534]/40 rounded-lg p-0.5">
                             <button
                               onClick={() => updateQuantity(dish, -1)}
-                              className="p-1 rounded text-neutral-300 hover:text-white hover:bg-white/10"
+                              className="p-1 rounded text-[#52665A] hover:text-[#24352A] hover:bg-[#E8F0E9]"
                             >
                               <Minus size={12} />
                             </button>
-                            <span className="text-xs font-bold px-1 text-[#D4A63A] min-w-[16px] text-center">
+                            <span className="text-xs font-bold px-1 text-[#166534] min-w-[16px] text-center">
                               {qty}
                             </span>
                             <button
                               onClick={() => updateQuantity(dish, 1)}
-                              className="p-1 rounded text-neutral-300 hover:text-white hover:bg-white/10"
+                              className="p-1 rounded text-[#52665A] hover:text-[#24352A] hover:bg-[#E8F0E9]"
                             >
                               <Plus size={12} />
                             </button>
@@ -441,7 +441,7 @@ export default function CreateOrderModal({
                         ) : (
                           <button
                             onClick={() => updateQuantity(dish, 1)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#D4A63A]/40 bg-[#D4A63A]/10 text-xs font-bold text-[#D4A63A] hover:bg-[#D4A63A] hover:text-black transition"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#166534]/40 bg-[#166534]/10 text-xs font-bold text-[#166534] hover:bg-[#14532D] hover:text-white transition"
                           >
                             <Plus size={12} />
                             <span>Add</span>
@@ -455,10 +455,10 @@ export default function CreateOrderModal({
           </div>
 
           {/* Right Column: Order Summary & Cart (5 cols) */}
-          <div className="md:col-span-5 flex flex-col bg-[#0F0E0C] overflow-hidden">
-            <div className="px-4 py-3 border-b border-white/10 bg-[#12110F] flex items-center justify-between">
-              <span className="font-semibold text-xs text-white">Order Summary</span>
-              <span className="text-xs text-neutral-400">
+          <div className="md:col-span-5 flex flex-col bg-[#F3F7F3] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#D7E2D9] bg-[#F3F7F3] flex items-center justify-between">
+              <span className="font-semibold text-xs text-[#24352A]">Order Summary</span>
+              <span className="text-xs text-[#52665A]">
                 {cartList.reduce((s, i) => s + i.quantity, 0)} items
               </span>
             </div>
@@ -466,10 +466,10 @@ export default function CreateOrderModal({
             {/* Cart Items List */}
             <div className="flex-1 overflow-y-auto p-3 space-y-2">
               {cartList.length === 0 ? (
-                <div className="py-16 text-center text-xs text-neutral-500 space-y-2">
-                  <Utensils size={24} className="mx-auto text-neutral-600" />
+                <div className="py-16 text-center text-xs text-[#52665A] space-y-2">
+                  <Utensils size={24} className="mx-auto text-[#52665A]" />
                   <p>Cart is empty</p>
-                  <p className="text-[11px] text-neutral-600">
+                  <p className="text-[11px] text-[#52665A]">
                     Add dishes from the menu catalog on the left.
                   </p>
                 </div>
@@ -477,16 +477,16 @@ export default function CreateOrderModal({
                 cartList.map((item) => (
                   <div
                     key={item.id}
-                    className="p-2.5 rounded-xl border border-white/10 bg-[#161412] space-y-1.5 text-xs"
+                    className="p-2.5 rounded-xl border border-[#D7E2D9] bg-[#F3F7F3] space-y-1.5 text-xs"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-white">{item.name}</span>
-                      <span className="font-bold text-[#D4A63A]">
+                      <span className="font-semibold text-[#24352A]">{item.name}</span>
+                      <span className="font-bold text-[#166534]">
                         ₹{money(item.price * item.quantity)}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between text-neutral-400">
+                    <div className="flex items-center justify-between text-[#52665A]">
                       <span>
                         {item.quantity} × ₹{money(item.price)}
                       </span>
@@ -494,22 +494,22 @@ export default function CreateOrderModal({
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => updateQuantity(item, -1)}
-                          className="p-1 rounded text-neutral-400 hover:text-white bg-white/5"
+                          className="p-1 rounded text-[#52665A] hover:text-[#24352A] bg-[#E8F0E9]"
                         >
                           <Minus size={11} />
                         </button>
-                        <span className="text-xs font-bold text-white px-1">
+                        <span className="text-xs font-bold text-[#24352A] px-1">
                           {item.quantity}
                         </span>
                         <button
                           onClick={() => updateQuantity(item, 1)}
-                          className="p-1 rounded text-neutral-400 hover:text-white bg-white/5"
+                          className="p-1 rounded text-[#52665A] hover:text-[#24352A] bg-[#E8F0E9]"
                         >
                           <Plus size={11} />
                         </button>
                         <button
                           onClick={() => updateQuantity(item, -item.quantity)}
-                          className="p-1 ml-1 rounded text-rose-400 hover:text-rose-300 hover:bg-rose-950/30"
+                          className="p-1 ml-1 rounded text-rose-800 hover:text-rose-800 hover:bg-rose-100"
                           title="Remove item"
                         >
                           <Trash2 size={12} />
@@ -523,7 +523,7 @@ export default function CreateOrderModal({
                       placeholder="Special note (e.g. less spicy, extra raita)"
                       value={item.notes}
                       onChange={(e) => setItemNotes(item.id, e.target.value)}
-                      className="w-full text-[11px] rounded bg-black/40 border border-white/5 px-2 py-1 text-neutral-300 placeholder-neutral-600 outline-none focus:border-[#D4A63A]/40"
+                      className="w-full text-[11px] rounded bg-[#E8F0E9] border border-[#D7E2D9] px-2 py-1 text-[#52665A] placeholder-neutral-600 outline-none focus:border-[#166534]/40"
                     />
                   </div>
                 ))
@@ -531,17 +531,17 @@ export default function CreateOrderModal({
             </div>
 
             {/* Cart Billing & Footer */}
-            <div className="p-4 border-t border-white/10 bg-[#12110F] space-y-2 text-xs">
-              <div className="space-y-1 text-neutral-400">
+            <div className="p-4 border-t border-[#D7E2D9] bg-[#F3F7F3] space-y-2 text-xs">
+              <div className="space-y-1 text-[#52665A]">
                 <div className="flex justify-between">
                   <span>Subtotal:</span>
-                  <span className="text-white font-medium">₹{money(subtotal)}</span>
+                  <span className="text-[#24352A] font-medium">₹{money(subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>GST (5%):</span>
-                  <span className="text-white font-medium">₹{money(tax)}</span>
+                  <span className="text-[#24352A] font-medium">₹{money(tax)}</span>
                 </div>
-                <div className="flex justify-between pt-1 border-t border-white/5 text-sm font-bold text-[#D4A63A]">
+                <div className="flex justify-between pt-1 border-t border-[#D7E2D9] text-sm font-bold text-[#166534]">
                   <span>Grand Total:</span>
                   <span>₹{money(total)}</span>
                 </div>
@@ -553,7 +553,7 @@ export default function CreateOrderModal({
                 placeholder="Order remarks (e.g. priority ticket)..."
                 value={orderNotes}
                 onChange={(e) => setOrderNotes(e.target.value)}
-                className="w-full text-xs rounded-lg border border-white/10 bg-[#181614] px-2.5 py-1.5 text-white placeholder-neutral-500 outline-none focus:border-[#D4A63A]"
+                className="w-full text-xs rounded-lg border border-[#D7E2D9] bg-[#F3F7F3] px-2.5 py-1.5 text-[#24352A] placeholder-neutral-500 outline-none focus:border-[#166534]"
               />
 
               {/* Action Buttons */}
@@ -561,7 +561,7 @@ export default function CreateOrderModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 py-2.5 rounded-xl border border-white/10 text-neutral-300 hover:bg-white/5 font-semibold transition text-xs"
+                  className="flex-1 py-2.5 rounded-xl border border-[#D7E2D9] text-[#52665A] hover:bg-[#E8F0E9] font-semibold transition text-xs"
                 >
                   Cancel
                 </button>
@@ -570,7 +570,7 @@ export default function CreateOrderModal({
                   type="button"
                   onClick={handlePlaceOrder}
                   disabled={submitting || cartList.length === 0}
-                  className="flex-2 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#E0B246] to-[#C39327] text-black font-bold text-xs shadow-lg shadow-[#D4A63A]/20 hover:brightness-110 disabled:opacity-40 transition"
+                  className="flex-2 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#166534] to-[#166534] text-white font-bold text-xs shadow-lg shadow-[#166534]/20 hover:brightness-110 disabled:opacity-40 transition"
                 >
                   {submitting ? (
                     <>

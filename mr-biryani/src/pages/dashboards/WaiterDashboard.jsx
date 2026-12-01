@@ -35,7 +35,6 @@ export default function WaiterDashboard() {
 
   const load = useCallback(async () => {
     if (!branchId) return
-    setError('')
     try {
       const [t, o] = await Promise.all([floorApi.tables(branchId), ordersApi.list(branchId)])
       setTables(Array.isArray(t) ? t : [])
@@ -121,29 +120,29 @@ export default function WaiterDashboard() {
     >
       <Message text={branchError || error} />
       {notice && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3 text-xs text-emerald-300 flex items-center justify-between">
+        <div className="rounded-xl border border-emerald-500/40 bg-emerald-100 p-3 text-xs text-emerald-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <CheckCircle2 size={16} className="text-emerald-400" />
+            <CheckCircle2 size={16} className="text-emerald-800" />
             <span>{notice}</span>
           </div>
-          <button onClick={() => setNotice('')} className="text-emerald-400 hover:text-white">
+          <button onClick={() => setNotice('')} className="text-emerald-800 hover:text-[#24352A]">
             <X size={14} />
           </button>
         </div>
       )}
 
       {/* Action Header Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#141210] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#D7E2D9] bg-[#F3F7F3] p-4">
         <div>
-          <p className="text-sm font-bold text-white">Floor & Dining Operations</p>
-          <p className="text-xs text-neutral-400">
+          <p className="text-sm font-bold text-[#24352A]">Floor & Dining Operations</p>
+          <p className="text-xs text-[#52665A]">
             Create table tickets, take orders, and advance prepared dishes to guests.
           </p>
         </div>
         {hasPermission('orders.create') && (
           <button
             onClick={() => openCreateForTable('')}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#E0B246] to-[#C39327] px-4 py-2.5 text-xs font-bold text-black shadow-lg shadow-[#D4A63A]/20 transition hover:brightness-110 active:scale-95"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#166534] to-[#166534] px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-[#166534]/20 transition hover:brightness-110 active:scale-95"
           >
             <Plus size={16} />
             <span>Take New Order</span>
@@ -168,13 +167,13 @@ export default function WaiterDashboard() {
               <div key={t.id} className={card}>
                 <div className="flex justify-between items-start">
                   <div>
-                    <p className="font-bold text-white">
+                    <p className="font-bold text-[#24352A]">
                       {t.label}{' '}
-                      <span className="text-sm font-normal text-neutral-400">
+                      <span className="text-sm font-normal text-[#52665A]">
                         · {t.capacity} seats
                       </span>
                     </p>
-                    <p className="text-sm text-[#D4A63A] font-semibold mt-0.5">{t.status}</p>
+                    <p className="text-sm text-[#166534] font-semibold mt-0.5">{t.status}</p>
                   </div>
 
                   {hasPermission('orders.create') && (
@@ -199,20 +198,20 @@ export default function WaiterDashboard() {
         <Section title="Orders to move along">
           <div className="space-y-3">
             {/* Search and Filters Bar */}
-            <div className="space-y-2 rounded-xl border border-white/10 bg-[#141210] p-3">
+            <div className="space-y-2 rounded-xl border border-[#D7E2D9] bg-[#F3F7F3] p-3">
               <div className="relative">
-                <Search size={14} className="absolute left-3 top-2.5 text-neutral-400" />
+                <Search size={14} className="absolute left-3 top-2.5 text-[#52665A]" />
                 <input
                   type="text"
                   placeholder="Search by order #, table, dish..."
                   value={orderSearch}
                   onChange={(e) => setOrderSearch(e.target.value)}
-                  className="w-full rounded-lg border border-white/10 bg-[#0A0A0A] pl-8 pr-7 py-1.5 text-xs text-white placeholder-neutral-500 outline-none focus:border-[#D4A63A]"
+                  className="w-full rounded-lg border border-[#D7E2D9] bg-[#F3F7F3] pl-8 pr-7 py-1.5 text-xs text-[#24352A] placeholder-neutral-500 outline-none focus:border-[#166534]"
                 />
                 {orderSearch && (
                   <button
                     onClick={() => setOrderSearch('')}
-                    className="absolute right-2.5 top-2 text-neutral-400 hover:text-white"
+                    className="absolute right-2.5 top-2 text-[#52665A] hover:text-[#24352A]"
                   >
                     <X size={13} />
                   </button>
@@ -223,7 +222,7 @@ export default function WaiterDashboard() {
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 {[
                   ['ALL', `All (${orders.length})`],
-                  ['READY', `⚡ Ready (${readyCount})`],
+                  ['READY', `âš¡ Ready (${readyCount})`],
                   ['KITCHEN', `🍳 Kitchen (${kitchenCount})`],
                   ['SERVED', `🍽️ Served (${servedCount})`],
                 ].map(([f, label]) => (
@@ -232,8 +231,8 @@ export default function WaiterDashboard() {
                     onClick={() => setOrderFilter(f)}
                     className={`px-2.5 py-1 rounded-lg font-medium transition ${
                       orderFilter === f
-                        ? 'bg-[#D4A63A] text-black font-bold'
-                        : 'border border-white/10 bg-white/5 text-neutral-300 hover:text-white'
+                        ? 'bg-[#166534] text-white font-bold'
+                        : 'border border-[#D7E2D9] bg-[#E8F0E9] text-[#52665A] hover:text-[#24352A]'
                     }`}
                   >
                     {label}
@@ -250,30 +249,30 @@ export default function WaiterDashboard() {
                 <div key={o.id} className={card}>
                   <div className="flex justify-between items-start">
                     <div>
-                      <p className="font-bold text-white">{shortId(o.id)}</p>
+                      <p className="font-bold text-[#24352A]">{shortId(o.id)}</p>
                       {o.tableLabel || o.tableId ? (
-                        <span className="text-xs text-[#E0B246] font-medium">
+                        <span className="text-xs text-[#166534] font-medium">
                           Table: {o.tableLabel || String(o.tableId).slice(0, 8).toUpperCase()}
                         </span>
                       ) : (
-                        <span className="text-xs text-emerald-400 font-medium">
+                        <span className="text-xs text-emerald-800 font-medium">
                           Counter / Takeaway
                         </span>
                       )}
                     </div>
-                    <span className="rounded-full border border-[#D4A63A]/40 bg-[#D4A63A]/10 px-2.5 py-0.5 text-xs font-bold text-[#D4A63A]">
+                    <span className="rounded-full border border-[#166534]/40 bg-[#DCFCE7]/10 px-2.5 py-0.5 text-xs font-bold text-[#166534]">
                       {o.status}
                     </span>
                   </div>
 
-                  <ul className="mt-2 text-xs text-neutral-200 space-y-0.5 border-t border-white/5 pt-2">
+                  <ul className="mt-2 text-xs text-[#52665A] space-y-0.5 border-t border-[#D7E2D9] pt-2">
                     {(o.items || []).map((i, idx) => (
                       <li key={i.name + idx} className="flex justify-between">
                         <span>
                           {i.quantity} × {i.name}
                         </span>
                         {i.notes && (
-                          <span className="text-amber-300/80 italic text-[11px]">
+                          <span className="text-amber-800/80 italic text-[11px]">
                             ({i.notes})
                           </span>
                         )}
@@ -292,9 +291,9 @@ export default function WaiterDashboard() {
                   ) : null}
 
                   {isServed && (
-                    <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300">
+                    <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-800">
                       <span>🍽️ Food Served</span>
-                      <span className="text-neutral-400">· Awaiting Bill (Cashier)</span>
+                      <span className="text-[#52665A]">· Awaiting Bill (Cashier)</span>
                     </div>
                   )}
                 </div>
@@ -302,7 +301,7 @@ export default function WaiterDashboard() {
             })}
 
             {orders.length > 0 && filteredOrders.length === 0 && (
-              <p className="text-xs text-neutral-400 text-center py-6">
+              <p className="text-xs text-[#52665A] text-center py-6">
                 No orders match your filter/search criteria.
               </p>
             )}

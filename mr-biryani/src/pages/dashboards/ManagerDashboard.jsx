@@ -9,7 +9,7 @@ import { Message, Shell, Empty } from './ui'
 // Manager: the branch's day. "Needs attention" shows what is waiting; tabs and attention cards
 // are dynamically filtered to show only features permitted for the active role.
 const ROLES = ['WAITER', 'RECEPTIONIST', 'CAPTAIN', 'CASHIER', 'MANAGER']
-const STATUS_STYLE = { PENDING: 'text-[#D4A63A]', APPROVED: 'text-green-300', REJECTED: 'text-red-300' }
+const STATUS_STYLE = { PENDING: 'text-[#166534]', APPROVED: 'text-green-800', REJECTED: 'text-red-800' }
 const dayLabel = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString([], { weekday: 'short' })
 const num = (v) => String(v).replace(/[^\d.]/g, '')
 
@@ -40,7 +40,6 @@ export default function ManagerDashboard() {
 
   const load = useCallback(async () => {
     if (!branchId) return
-    setError('')
     try {
       const days = Array.from({ length: 7 }, (_, i) => daysAgo(6 - i))
       const [inventory, expenses, refunds, staff, reviews, sales, daily, tables, menu] = await Promise.all([
@@ -134,21 +133,21 @@ export default function ManagerDashboard() {
               <button key={label} onClick={() => setTab(target)}
                 className={`rounded-2xl border p-5 text-left transition-all duration-200 ${
                   count > 0 
-                    ? 'border-[#D4A63A] bg-gradient-to-br from-[#1d1610] to-[#111010] shadow-lg shadow-[#D4A63A]/10' 
-                    : 'border-white/10 bg-[#111010] hover:border-white/20'
+                    ? 'border-[#166534] bg-gradient-to-br from-[#F3F7F3] to-[#F3F7F3] shadow-lg shadow-[#166534]/10' 
+                    : 'border-[#D7E2D9] bg-[#F3F7F3] hover:border-[#D7E2D9]'
                 }`}>
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">{label}</p>
-                  {count > 0 && <span className="h-2 w-2 rounded-full bg-[#D4A63A] animate-ping" />}
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#52665A]">{label}</p>
+                  {count > 0 && <span className="h-2 w-2 rounded-full bg-[#DCFCE7] animate-ping" />}
                 </div>
-                <p className={`mt-3 text-3xl font-extrabold ${count > 0 ? 'text-[#D4A63A]' : 'text-neutral-500'}`}>{count}</p>
+                <p className={`mt-3 text-3xl font-extrabold ${count > 0 ? 'text-[#166534]' : 'text-[#52665A]'}`}>{count}</p>
               </button>
             ))}
           </div>
         </section>
       )}
 
-      <div className="rounded-2xl border border-white/10 bg-[#111010]/80 p-1.5 backdrop-blur-md">
+      <div className="rounded-2xl border border-[#D7E2D9] bg-[#F3F7F3]/80 p-1.5 backdrop-blur-md">
         <nav className="flex flex-wrap gap-1.5" aria-label="Manager sections">
           {availableTabs.map(([id, label]) => {
             const isActive = currentTab === id
@@ -159,8 +158,8 @@ export default function ManagerDashboard() {
                 aria-current={isActive ? 'page' : undefined}
                 className={`rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition-all duration-200 ${
                   isActive
-                    ? 'bg-[#D4A63A] text-black shadow-md shadow-[#D4A63A]/25'
-                    : 'text-neutral-300 hover:text-white hover:bg-white/5'
+                    ? 'bg-[#166534] text-white shadow-md shadow-[#166534]/25'
+                    : 'text-[#52665A] hover:text-[#24352A] hover:bg-[#E8F0E9]'
                 }`}
               >
                 {label}
@@ -175,14 +174,14 @@ export default function ManagerDashboard() {
           <section className={`${card} space-y-4 ${hasPermission('inventory.read') ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
             <div className="flex items-baseline justify-between">
               <h3 className="font-bold">Net sales, last 7 days</h3>
-              <p className="text-[#D4A63A]">₹{money(data.sales?.net)}</p>
+              <p className="text-[#166534]">₹{money(data.sales?.net)}</p>
             </div>
             <div className="flex h-48 items-end gap-3" role="img" aria-label="Daily net sales for the last 7 days">
               {data.daily.map((d) => (
                 <div key={d.day} className="flex flex-1 flex-col items-center gap-2">
-                  <span className="text-xs text-neutral-400">₹{money(d.net)}</span>
-                  <div className="w-full rounded-t bg-[#D4A63A]" style={{ height: `${Math.max(3, (d.net / maxDay) * 140)}px` }} />
-                  <span className="text-xs text-neutral-300">{dayLabel(d.day)}</span>
+                  <span className="text-xs text-[#52665A]">₹{money(d.net)}</span>
+                  <div className="w-full rounded-t bg-[#DCFCE7]" style={{ height: `${Math.max(3, (d.net / maxDay) * 140)}px` }} />
+                  <span className="text-xs text-[#52665A]">{dayLabel(d.day)}</span>
                 </div>
               ))}
             </div>
@@ -190,13 +189,13 @@ export default function ManagerDashboard() {
               <p>Paid bills: <span className="font-bold">{data.sales?.bills ?? 0}</span></p>
               <p>Gross: <span className="font-bold">₹{money(data.sales?.gross)}</span></p>
               <p>Refunds: <span className="font-bold">₹{money(data.sales?.refunds)}</span></p>
-              <p>Net: <span className="font-bold text-[#D4A63A]">₹{money(data.sales?.net)}</span></p>
+              <p>Net: <span className="font-bold text-[#166534]">₹{money(data.sales?.net)}</span></p>
             </div>
           </section>
           {hasPermission('inventory.read') && (
             <section className={`${card} space-y-3`}>
               <h3 className="font-bold">Low stock</h3>
-              {lowStock.map((i) => <p key={i.id} className="text-red-300">{i.name}: {Number(i.quantity)} {i.unit}</p>)}
+              {lowStock.map((i) => <p key={i.id} className="text-red-800">{i.name}: {Number(i.quantity)} {i.unit}</p>)}
               {lowStock.length === 0 ? <Empty>All stock is above its reorder level.</Empty> : null}
             </section>
           )}
@@ -219,14 +218,14 @@ export default function ManagerDashboard() {
             ) : (
               <div key={i.id} className={`${card} flex flex-wrap items-center justify-between gap-3`}>
                 <div>
-                  <p className={`font-bold ${i.lowStock ? 'text-red-300' : ''}`}>{i.name}</p>
-                  <p className="text-sm text-neutral-400">{Number(i.quantity)} {i.unit} · reorder at {Number(i.reorderLevel)}{i.lowStock ? ' · low' : ''}</p>
+                  <p className={`font-bold ${i.lowStock ? 'text-red-800' : ''}`}>{i.name}</p>
+                  <p className="text-sm text-[#52665A]">{Number(i.quantity)} {i.unit} · reorder at {Number(i.reorderLevel)}{i.lowStock ? ' · low' : ''}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {hasPermission('inventory.adjust') ? (
                     <>
                       <button className={ghost} onClick={() => act(() => managerApi.adjustStock(branchId, i.id, 1, 'Manual adjustment'), 'Stock updated.')}>+1</button>
-                      <button className={ghost} onClick={() => act(() => managerApi.adjustStock(branchId, i.id, -1, 'Manual adjustment'), 'Stock updated.')}>−1</button>
+                      <button className={ghost} onClick={() => act(() => managerApi.adjustStock(branchId, i.id, -1, 'Manual adjustment'), 'Stock updated.')}>âˆ’1</button>
                     </>
                   ) : null}
                   {hasPermission('inventory.update') ? (
@@ -269,9 +268,9 @@ export default function ManagerDashboard() {
               </div>
             ) : (
               <div key={t.id} className={card}>
-                <p className="font-bold">{t.label} <span className="text-sm font-normal text-neutral-400">· {t.capacity} seats</span></p>
-                <p className="text-sm text-[#D4A63A]">{t.status}</p>
-                <p className="mt-1 text-xs text-neutral-400">{t.waiter ? `Waiter: ${t.waiter}` : 'No waiter assigned'}</p>
+                <p className="font-bold">{t.label} <span className="text-sm font-normal text-[#52665A]">· {t.capacity} seats</span></p>
+                <p className="text-sm text-[#166534]">{t.status}</p>
+                <p className="mt-1 text-xs text-[#52665A]">{t.waiter ? `Waiter: ${t.waiter}` : 'No waiter assigned'}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {hasPermission('tables.allocate') ? (
                     <>
@@ -309,14 +308,14 @@ export default function ManagerDashboard() {
       {currentTab === 'menu' ? (
         <section className="space-y-6">
           {/* Top Bar: Title, description, and quick actions */}
-          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-gradient-to-r from-[#171412] to-[#121110] p-6 sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#D7E2D9] bg-gradient-to-r from-[#F3F7F3] to-[#F3F7F3] p-6 sm:flex-row sm:items-center">
             <div>
               <div className="flex items-center gap-2">
-                <Utensils className="h-5 w-5 text-[#D4A63A]" />
-                <h3 className="font-serif text-xl font-bold text-neutral-100">Menu Studio & Catalog</h3>
+                <Utensils className="h-5 w-5 text-[#166534]" />
+                <h3 className="font-serif text-xl font-bold text-[#52665A]">Menu Studio & Catalog</h3>
               </div>
-              <p className="mt-1 text-sm text-neutral-400">
-                Manage Andhra signature delicacies, real-time availability, descriptions, and pricing.
+              <p className="mt-1 text-sm text-[#52665A]">
+                Manage vegetarian delicacies, real-time availability, descriptions, and pricing.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -324,16 +323,16 @@ export default function ManagerDashboard() {
                 <>
                   <button
                     onClick={() => { setShowAddItem(!showAddItem); setShowAddCat(false) }}
-                    className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#E0B246] to-[#C39327] px-4 py-2.5 text-sm font-semibold text-black shadow-lg shadow-[#D4A63A]/20 transition hover:brightness-110 active:scale-95"
+                    className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#166534] to-[#166534] px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-[#166534]/20 transition hover:brightness-110 active:scale-95"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Add Dish</span>
                   </button>
                   <button
                     onClick={() => { setShowAddCat(!showAddCat); setShowAddItem(false) }}
-                    className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-neutral-200 transition hover:border-[#D4A63A]/50 hover:bg-white/10 active:scale-95"
+                    className="flex items-center gap-2 rounded-xl border border-[#D7E2D9] bg-[#E8F0E9] px-4 py-2.5 text-sm font-semibold text-[#52665A] transition hover:border-[#166534]/50 hover:bg-[#E8F0E9] active:scale-95"
                   >
-                    <Layers className="h-4 w-4 text-[#D4A63A]" />
+                    <Layers className="h-4 w-4 text-[#166534]" />
                     <span>Add Category</span>
                   </button>
                 </>
@@ -343,28 +342,28 @@ export default function ManagerDashboard() {
 
           {/* Add Category Panel */}
           {showAddCat ? (
-            <div className="rounded-2xl border border-[#D4A63A]/40 bg-gradient-to-b from-[#1c1815] to-[#111010] p-5 shadow-2xl">
+            <div className="rounded-2xl border border-[#166534]/40 bg-gradient-to-b from-[#F3F7F3] to-[#F3F7F3] p-5 shadow-2xl">
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Layers className="h-5 w-5 text-[#D4A63A]" />
-                  <h4 className="font-serif text-lg font-bold text-white">Create New Menu Category</h4>
+                  <Layers className="h-5 w-5 text-[#166534]" />
+                  <h4 className="font-serif text-lg font-bold text-[#24352A]">Create New Menu Category</h4>
                 </div>
-                <button onClick={() => setShowAddCat(false)} className="rounded-lg p-1 text-neutral-400 hover:text-white">
+                <button onClick={() => setShowAddCat(false)} className="rounded-lg p-1 text-[#52665A] hover:text-[#24352A]">
                   <X className="h-5 w-5" />
                 </button>
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-neutral-400">Category Name</label>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#52665A]">Category Name</label>
                   <input
                     className={field}
-                    placeholder="e.g. Traditional Andhra Biryanis, Starters, Desserts"
+                    placeholder="e.g. South Indian Breakfast, Starters, Desserts"
                     value={newCat.name}
                     onChange={(e) => setNewCat({ ...newCat, name: e.target.value })}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-neutral-400">Display Order</label>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#52665A]">Display Order</label>
                   <input
                     className={field}
                     type="number"
@@ -393,43 +392,43 @@ export default function ManagerDashboard() {
 
           {/* Add Dish Panel */}
           {showAddItem ? (
-            <div className="rounded-2xl border border-[#D4A63A]/40 bg-gradient-to-b from-[#1c1815] to-[#111010] p-5 shadow-2xl">
+            <div className="rounded-2xl border border-[#166534]/40 bg-gradient-to-b from-[#F3F7F3] to-[#F3F7F3] p-5 shadow-2xl">
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Utensils className="h-5 w-5 text-[#D4A63A]" />
-                  <h4 className="font-serif text-lg font-bold text-white">Add New Dish to Menu</h4>
+                  <Utensils className="h-5 w-5 text-[#166534]" />
+                  <h4 className="font-serif text-lg font-bold text-[#24352A]">Add New Dish to Menu</h4>
                 </div>
-                <button onClick={() => setShowAddItem(false)} className="rounded-lg p-1 text-neutral-400 hover:text-white">
+                <button onClick={() => setShowAddItem(false)} className="rounded-lg p-1 text-[#52665A] hover:text-[#24352A]">
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-neutral-400">Category</label>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#52665A]">Category</label>
                   <select
                     className={field}
                     value={newDish.categoryId || (data.menu[0]?.id ?? '')}
                     onChange={(e) => setNewDish({ ...newDish, categoryId: e.target.value })}
                   >
                     {data.menu.map((c) => (
-                      <option key={c.id ?? c.name} value={c.id} className="bg-neutral-900 text-white">
+                      <option key={c.id ?? c.name} value={c.id} className="bg-[#E8F0E9] text-[#24352A]">
                         {c.name}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-neutral-400">Dish Name</label>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#52665A]">Dish Name</label>
                   <input
                     className={field}
-                    placeholder="e.g. Andhra Gongura Mutton Biryani"
+                    placeholder="e.g. Masala Dosa"
                     value={newDish.name}
                     onChange={(e) => setNewDish({ ...newDish, name: e.target.value })}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-neutral-400">Price (₹)</label>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#52665A]">Price (₹)</label>
                   <input
                     className={field}
                     placeholder="e.g. 290.00"
@@ -439,7 +438,7 @@ export default function ManagerDashboard() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-neutral-400">Tax Rate (%)</label>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#52665A]">Tax Rate (%)</label>
                   <input
                     className={field}
                     placeholder="5.0"
@@ -449,21 +448,21 @@ export default function ManagerDashboard() {
                   />
                 </div>
                 <div className="sm:col-span-2 lg:col-span-3">
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-neutral-400">Description & Spice Profile</label>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#52665A]">Description & Spice Profile</label>
                   <input
                     className={field}
-                    placeholder="e.g. Slow-cooked tender mutton with tangy gongura leaves and fragrant basmati rice."
+                    placeholder="e.g. Crisp dosa with spiced potato filling."
                     value={newDish.description}
                     onChange={(e) => setNewDish({ ...newDish, description: e.target.value })}
                   />
                 </div>
                 <div className="flex items-center gap-2 pt-6">
-                  <label className="flex cursor-pointer items-center gap-2 text-sm text-neutral-200">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-[#52665A]">
                     <input
                       type="checkbox"
                       checked={newDish.available}
                       onChange={(e) => setNewDish({ ...newDish, available: e.target.checked })}
-                      className="h-4 w-4 rounded border-white/20 bg-neutral-800 text-[#D4A63A] focus:ring-[#D4A63A]"
+                      className="h-4 w-4 rounded border-[#D7E2D9] bg-[#E8F0E9] text-[#166534] focus:ring-[#166534]"
                     />
                     <span>Available immediately</span>
                   </label>
@@ -499,7 +498,7 @@ export default function ManagerDashboard() {
           {/* Search Bar & Category Filter Pills */}
           <div className="space-y-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#52665A]" />
               <input
                 className={`${field} pl-10 pr-10`}
                 placeholder="Search dishes by name or description..."
@@ -507,7 +506,7 @@ export default function ManagerDashboard() {
                 onChange={(e) => setMenuSearch(e.target.value)}
               />
               {menuSearch ? (
-                <button onClick={() => setMenuSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-neutral-400 hover:text-white">
+                <button onClick={() => setMenuSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#52665A] hover:text-[#24352A]">
                   Clear
                 </button>
               ) : null}
@@ -519,8 +518,8 @@ export default function ManagerDashboard() {
                 onClick={() => setMenuFilter('ALL')}
                 className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                   menuFilter === 'ALL'
-                    ? 'bg-[#D4A63A] text-black shadow-md shadow-[#D4A63A]/20'
-                    : 'border border-white/10 bg-white/5 text-neutral-300 hover:border-white/20 hover:bg-white/10'
+                    ? 'bg-[#166534] text-white shadow-md shadow-[#166534]/20'
+                    : 'border border-[#D7E2D9] bg-[#E8F0E9] text-[#52665A] hover:border-[#D7E2D9] hover:bg-[#E8F0E9]'
                 }`}
               >
                 All Dishes ({menuItems.length})
@@ -534,8 +533,8 @@ export default function ManagerDashboard() {
                     onClick={() => setMenuFilter(c.name)}
                     className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                       isActive
-                        ? 'bg-[#D4A63A] text-black shadow-md shadow-[#D4A63A]/20'
-                        : 'border border-white/10 bg-white/5 text-neutral-300 hover:border-white/20 hover:bg-white/10'
+                        ? 'bg-[#166534] text-white shadow-md shadow-[#166534]/20'
+                        : 'border border-[#D7E2D9] bg-[#E8F0E9] text-[#52665A] hover:border-[#D7E2D9] hover:bg-[#E8F0E9]'
                     }`}
                   >
                     {c.name} ({count})
@@ -560,10 +559,10 @@ export default function ManagerDashboard() {
 
                 return (
                   <div key={c.id ?? c.name} className="space-y-3">
-                    <div className="flex items-center gap-2 border-b border-white/10 pb-2">
-                      <div className="h-2 w-2 rounded-full bg-[#D4A63A]" />
-                      <h4 className="font-serif text-lg font-bold text-[#D4A63A]">{c.name}</h4>
-                      <span className="text-xs text-neutral-500">({filteredItems.length} items)</span>
+                    <div className="flex items-center gap-2 border-b border-[#D7E2D9] pb-2">
+                      <div className="h-2 w-2 rounded-full bg-[#DCFCE7]" />
+                      <h4 className="font-serif text-lg font-bold text-[#166534]">{c.name}</h4>
+                      <span className="text-xs text-[#52665A]">({filteredItems.length} items)</span>
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -572,14 +571,14 @@ export default function ManagerDashboard() {
                           key={i.id}
                           className={`rounded-2xl border p-4 transition-all duration-200 ${
                             i.available
-                              ? 'border-white/10 bg-gradient-to-br from-[#151311] to-[#0d0c0c] hover:border-white/20'
-                              : 'border-white/5 bg-[#0a0a0a]/80 opacity-70 hover:opacity-100'
+                              ? 'border-[#D7E2D9] bg-gradient-to-br from-[#F3F7F3] to-[#F3F7F3] hover:border-[#D7E2D9]'
+                              : 'border-[#D7E2D9] bg-[#F3F7F3]/80 opacity-70 hover:opacity-100'
                           }`}
                         >
                           {editMenu?.id === i.id ? (
                             <div className="space-y-3">
                               <div>
-                                <label className="mb-1 block text-xs font-semibold text-neutral-400">Dish Name</label>
+                                <label className="mb-1 block text-xs font-semibold text-[#52665A]">Dish Name</label>
                                 <input
                                   className={field}
                                   value={editMenu.name}
@@ -587,7 +586,7 @@ export default function ManagerDashboard() {
                                 />
                               </div>
                               <div>
-                                <label className="mb-1 block text-xs font-semibold text-neutral-400">Price (₹)</label>
+                                <label className="mb-1 block text-xs font-semibold text-[#52665A]">Price (₹)</label>
                                 <input
                                   className={field}
                                   inputMode="decimal"
@@ -596,7 +595,7 @@ export default function ManagerDashboard() {
                                 />
                               </div>
                               <div>
-                                <label className="mb-1 block text-xs font-semibold text-neutral-400">Description</label>
+                                <label className="mb-1 block text-xs font-semibold text-[#52665A]">Description</label>
                                 <input
                                   className={field}
                                   value={editMenu.description}
@@ -626,24 +625,24 @@ export default function ManagerDashboard() {
                             <div className="flex h-full flex-col justify-between gap-3">
                               <div>
                                 <div className="flex items-start justify-between gap-2">
-                                  <h5 className={`font-semibold ${i.available ? 'text-white' : 'text-neutral-400 line-through'}`}>
+                                  <h5 className={`font-semibold ${i.available ? 'text-[#24352A]' : 'text-[#52665A] line-through'}`}>
                                     {i.name}
                                   </h5>
-                                  <span className="shrink-0 rounded-lg bg-[#D4A63A]/15 px-2.5 py-0.5 font-mono text-sm font-bold text-[#E0B246]">
+                                  <span className="shrink-0 rounded-lg bg-[#DCFCE7]/15 px-2.5 py-0.5 font-mono text-sm font-bold text-[#166534]">
                                     ₹{money(i.price)}
                                   </span>
                                 </div>
                                 {i.description ? (
-                                  <p className="mt-1 line-clamp-2 text-xs text-neutral-400">{i.description}</p>
+                                  <p className="mt-1 line-clamp-2 text-xs text-[#52665A]">{i.description}</p>
                                 ) : (
-                                  <p className="mt-1 text-xs italic text-neutral-600">No description provided</p>
+                                  <p className="mt-1 text-xs italic text-[#52665A]">No description provided</p>
                                 )}
                               </div>
 
-                              <div className="flex items-center justify-between border-t border-white/5 pt-3">
+                              <div className="flex items-center justify-between border-t border-[#D7E2D9] pt-3">
                                 <span
                                   className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${
-                                    i.available ? 'bg-green-500/10 text-green-400' : 'bg-neutral-800 text-neutral-400'
+                                    i.available ? 'bg-green-500/10 text-green-800' : 'bg-[#E8F0E9] text-[#52665A]'
                                   }`}
                                 >
                                   <span className={`h-1.5 w-1.5 rounded-full ${i.available ? 'bg-green-400' : 'bg-neutral-500'}`} />
@@ -653,18 +652,18 @@ export default function ManagerDashboard() {
                                 <div className="flex items-center gap-1.5">
                                   {hasPermission('menu.availability.update') ? (
                                     <button
-                                      className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-neutral-300 transition hover:bg-white/10 active:scale-95"
+                                      className="flex items-center gap-1 rounded-lg border border-[#D7E2D9] bg-[#E8F0E9] px-2.5 py-1 text-xs font-medium text-[#52665A] transition hover:bg-[#E8F0E9] active:scale-95"
                                       onClick={() => act(() => menuApi.setAvailability(i.id, !i.available), i.available ? 'Dish switched off.' : 'Dish switched on.')}
                                       title={i.available ? 'Switch off for customer orders' : 'Make available for orders'}
                                     >
-                                      {i.available ? <EyeOff className="h-3.5 w-3.5 text-amber-400" /> : <Eye className="h-3.5 w-3.5 text-green-400" />}
+                                      {i.available ? <EyeOff className="h-3.5 w-3.5 text-amber-800" /> : <Eye className="h-3.5 w-3.5 text-green-800" />}
                                       <span>{i.available ? 'Switch off' : 'Switch on'}</span>
                                     </button>
                                   ) : null}
 
                                   {(hasPermission('menu.update') || hasPermission('menu.price.update')) ? (
                                     <button
-                                      className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-neutral-300 transition hover:border-[#D4A63A]/40 hover:bg-[#D4A63A]/10 hover:text-[#E0B246] active:scale-95"
+                                      className="flex items-center gap-1 rounded-lg border border-[#D7E2D9] bg-[#E8F0E9] px-2.5 py-1 text-xs font-medium text-[#52665A] transition hover:border-[#166534]/40 hover:bg-[#DCFCE7]/10 hover:text-[#166534] active:scale-95"
                                       onClick={() => setEditMenu({ id: i.id, name: i.name, description: i.description || '', price: String(Number(i.price)) })}
                                       title="Edit dish name, description or price"
                                     >
@@ -707,7 +706,7 @@ export default function ManagerDashboard() {
                 ) : (
                   <>
                     <p>{e.category} · ₹{money(e.amount)}</p>
-                    <p className="text-sm text-neutral-400">{e.description}</p>
+                    <p className="text-sm text-[#52665A]">{e.description}</p>
                     <div className="flex flex-wrap gap-2">
                       {hasPermission('expenses.approve') && e.created_by !== user?.id ? (
                         <>
@@ -722,7 +721,7 @@ export default function ManagerDashboard() {
                         </>
                       ) : null}
                     </div>
-                    {e.created_by !== user?.id && !hasPermission('expenses.approve') ? <p className="text-xs text-neutral-500">Waiting for an administrator to approve.</p> : null}
+                    {e.created_by !== user?.id && !hasPermission('expenses.approve') ? <p className="text-xs text-[#52665A]">Waiting for an administrator to approve.</p> : null}
                   </>
                 )}
               </div>
@@ -784,7 +783,7 @@ export default function ManagerDashboard() {
                       <button className={ghost} disabled={(roleDraft[s.userId] ?? s.role) === s.role}
                         onClick={() => act(async () => { await managerApi.changeStaffRole(branchId, s.userId, roleDraft[s.userId]); setRoleDraft({ ...roleDraft, [s.userId]: undefined }) }, 'Role updated.')}>Save role</button>
                     </>
-                  ) : <span className="text-sm text-neutral-400">{s.role}</span>}
+                  ) : <span className="text-sm text-[#52665A]">{s.role}</span>}
                   {hasPermission('staff.disable') ? (
                     <button className={ghost} onClick={() => confirmThen(`Remove ${s.fullName} from this branch?`, () => act(() => managerApi.disableStaff(branchId, s.userId), 'Access removed for this branch.'))}>Remove</button>
                   ) : null}
@@ -816,7 +815,7 @@ export default function ManagerDashboard() {
           {data.reviews.map((r) => (
             <div key={r.id} className={`${card} space-y-2`}>
               <p className="font-bold">{r.name} · {r.rating}★ · {r.category}</p>
-              <p className="text-sm text-neutral-300">{r.comment}</p>
+              <p className="text-sm text-[#52665A]">{r.comment}</p>
               {hasPermission('feedback.moderate') ? (
                 <div className="flex gap-2">
                   <button className={button} onClick={() => act(() => feedbackApi.decideReview(r.id, true), 'Review published.')}>Publish</button>
