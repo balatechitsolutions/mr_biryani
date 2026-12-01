@@ -7,6 +7,7 @@ const b = (branchId) => `/api/v1/branches/${branchId}`
 
 export const branchApi = {
   list: () => api.get('/api/v1/branches'),
+  accessible: () => api.get('/api/v1/branches/accessible'),
 }
 
 export const floorApi = {
@@ -60,6 +61,7 @@ export const managerApi = {
   archiveItem: (branchId, itemId) => api.del(`${b(branchId)}/inventory/${itemId}`),
   updateExpense: (branchId, id, input) => api.patch(`${b(branchId)}/expenses/${id}`, input),
   deleteExpense: (branchId, id) => api.del(`${b(branchId)}/expenses/${id}`),
+  updateStaff: (branchId, userId, input) => api.put(`${b(branchId)}/staff/${userId}`, input),
   changeStaffRole: (branchId, userId, role) => api.patch(`${b(branchId)}/staff/${userId}`, { role }),
 }
 
@@ -73,6 +75,10 @@ export const menuApi = {
 }
 
 export const adminApi = {
+  managers: () => api.get('/api/v1/admin/managers'),
+  createManager: (input) => api.post('/api/v1/admin/managers', input),
+  updateManagerAssignments: (userId, branchIds) =>
+    api.put(`/api/v1/admin/managers/${userId}/assignments`, { branchIds }),
   roles: () => api.get('/api/v1/roles'),
   permissions: () => api.get('/api/v1/permissions'),
   updateRolePermissions: (code, permissions) => api.put(`/api/v1/roles/${code}/permissions`, { permissions }),

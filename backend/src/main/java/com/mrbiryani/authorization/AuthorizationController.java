@@ -39,7 +39,7 @@ public class AuthorizationController {
     @GetMapping("/branches/{branchId}/staff")
     @PreAuthorize("hasAuthority('PERM_staff.read')")
     List<StaffView> branchStaff(@PathVariable UUID branchId) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "staff.read");
         return repo.listBranchStaff(branchId);
     }
 }

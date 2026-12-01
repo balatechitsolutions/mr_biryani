@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import AdminOutlets, { AdminManagers } from './AdminOutlets'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus, RefreshCw } from 'lucide-react'
 import BRAND from '../../config/brand'
@@ -20,10 +22,50 @@ import {
 } from './shared'
 import { Message, Shell, Kpis, Section, Empty, CreateOrderModal } from './ui'
 
+const STAFF_ROLES = ['CAPTAIN', 'CASHIER', 'RECEPTIONIST', 'WAITER']
+
 const ORDER_FILTERS = ['ALL', 'ACTIVE', 'PLACED', 'ACCEPTED', 'PREPARING', 'READY', 'SERVED', 'COMPLETED', 'CANCELLED']
 
 // Admin: multi-shop oversight — orders, reservations, billing, staff, approvals, and reports per selected branch.
 export default function AdminDashboard() {
+  const { hasPermission } = useAuth()
+  const { branchId, accessibleBranches, selectBranch, loading, error } = useBranch()
+  const [view, setView] = useState({ page: 'outlets' })
+  const canManage = hasPermission('users.manage')
+  const showOutlets = () => setView({ page: 'outlets' })
+  const showManagers = () => setView({ page: 'managers' })
+  const addManager = (outletId) => setView({ page: 'create', outletId })
+  const openOutlet = (id) => {
+    selectBranch(id, { silent: true })
+    setView({ page: 'outlet' })
+  }
+
+  if (view.page === 'outlet' && branchId) {
+    return <AdminOutlet key={branchId} onShowAll={showOutlets} />
+  }
+
+  return (
+    <Shell eyebrow="Mr. Biryani" title="Admin console" showBranchSelector={false}>
+      <Message text={error} />
+      <nav aria-label="Admin console" className="flex flex-wrap gap-2">
+        <button type="button" className={view.page === 'outlets' ? button : ghost}
+          aria-current={view.page === 'outlets' ? 'page' : undefined} onClick={showOutlets}>Outlets</button>
+        {canManage && <button type="button" className={view.page === 'managers' ? button : ghost}
+          aria-current={view.page === 'managers' ? 'page' : undefined} onClick={showManagers}>Managers</button>}
+        {canManage && <button type="button" className={view.page === 'create' ? button : ghost}
+          aria-current={view.page === 'create' ? 'page' : undefined} onClick={() => addManager()}>Add manager</button>}
+        {hasPermission('roles.manage') && <Link to="/admin" className={ghost}>Roles &amp; permissions</Link>}
+      </nav>
+      {loading ? <p role="status">Loading outlets…</p> : canManage && (view.page === 'managers' || view.page === 'create') ?
+        <AdminManagers key={view.page} outlets={accessibleBranches} creating={view.page === 'create'}
+          initialOutletId={view.outletId} onCreate={() => addManager()} onBack={showManagers} /> :
+        <AdminOutlets outlets={accessibleBranches} canReadSales={hasPermission('reports.sales.read')}
+          onOpen={openOutlet} onAddManager={canManage ? addManager : undefined} />}
+    </Shell>
+  )
+}
+
+function AdminOutlet({ onShowAll }) {
   const { hasPermission } = useAuth()
   const { branchId, selectedBranch, error: branchError, reportBranchDenied } = useBranch()
   const t = BRAND.theme
@@ -45,6 +87,9 @@ export default function AdminDashboard() {
   const [notice, setNotice] = useState('')
 
   const [showStaffForm, setShowStaffForm] = useState(false)
+  const [savingStaff, setSavingStaff] = useState(false)
+  const [staffError, setStaffError] = useState('')
+  const canReadTables = selectedBranch?.permissions?.includes('tables.read') ?? false
   const [staffForm, setStaffForm] = useState({ fullName: '', email: '', phone: '', password: '', role: 'WAITER' })
 
   const load = useCallback(async () => {
@@ -53,7 +98,7 @@ export default function AdminDashboard() {
     try {
       const [staff, tables, orders, bills, reservations, expenses, reviews, enquiries, sales] = await Promise.all([
         hasPermission('staff.read') ? floorApi.staff(branchId) : Promise.resolve([]),
-        hasPermission('tables.read') ? floorApi.tables(branchId) : Promise.resolve([]),
+        canReadTables ? floorApi.tables(branchId) : Promise.resolve([]),
         hasPermission('orders.read') ? ordersApi.list(branchId) : Promise.resolve([]),
         hasPermission('billing.read') ? ordersApi.bills(branchId) : Promise.resolve([]),
         hasPermission('reservations.read') ? receptionApi.day(branchId, today()) : Promise.resolve([]),
@@ -79,7 +124,7 @@ export default function AdminDashboard() {
       }
       setError(errorText(err, 'Could not load the dashboard.'))
     }
-  }, [branchId, hasPermission, reportBranchDenied])
+  }, [branchId, canReadTables, hasPermission, reportBranchDenied])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -100,7 +145,9 @@ export default function AdminDashboard() {
 
   const submitStaff = async (e) => {
     e.preventDefault()
-    setError('')
+    if (savingStaff) return
+    setSavingStaff(true)
+    setStaffError('')
     setNotice('')
     try {
       await managerApi.createStaff(branchId, staffForm)
@@ -109,12 +156,13 @@ export default function AdminDashboard() {
       setStaffForm({ fullName: '', email: '', phone: '', password: '', role: 'WAITER' })
       await load()
     } catch (err) {
-      setError(errorText(err, 'Could not create staff.'))
+      setStaffError(errorText(err, 'Could not create staff.'))
+    } finally {
+      setSavingStaff(false)
     }
   }
 
   const pendingExpenses = data.expenses.filter((e) => e.status === 'PENDING')
-  const byRole = data.staff.reduce((acc, s) => ({ ...acc, [s.role]: (acc[s.role] || 0) + 1 }), {})
   const activeOrders = useMemo(
     () => data.orders.filter((o) => !['COMPLETED', 'CANCELLED'].includes(o.status)),
     [data.orders]
@@ -164,6 +212,7 @@ export default function AdminDashboard() {
 
   return (
     <Shell eyebrow={selectedBranch ? `Administrator · ${selectedBranch.name}` : 'Administrator'} title="Admin dashboard" links={links}>
+      <button type="button" className={ghost} onClick={onShowAll}>← Back to outlets</button>
       <Message text={branchError || error} />
       <Message text={notice} tone="ok" />
       {kpiItems.length > 0 && <Kpis items={kpiItems} />}
@@ -373,7 +422,7 @@ export default function AdminDashboard() {
       {(currentTab === 'overview' || currentTab === 'operations') && (
         <div className="grid gap-8 lg:grid-cols-2">
           {(hasPermission('staff.read') || hasPermission('staff.create')) && (
-            <Section title="Staff by role">
+            <Section title="Staff and outlet roles">
               {hasPermission('staff.create') && !showStaffForm && (
                 <div className="mb-4">
                   <button className={button} onClick={() => setShowStaffForm(true)}>+ Add Staff</button>
@@ -382,6 +431,7 @@ export default function AdminDashboard() {
 
               {showStaffForm && (
                 <form onSubmit={submitStaff} className={`${card} mb-6 space-y-4`}>
+                  <Message text={staffError} />
                   <p className="font-bold">New Staff Member ({selectedBranch?.name || 'Selected Shop'})</p>
                   <input
                     required
@@ -420,25 +470,26 @@ export default function AdminDashboard() {
                     onChange={(e) => setStaffForm({ ...staffForm, role: e.target.value })}
                   >
                     <option value="ADMIN">Admin</option>
-                    <option value="MANAGER">Manager</option>
                     <option value="CAPTAIN">Captain</option>
                     <option value="CASHIER">Cashier</option>
                     <option value="RECEPTIONIST">Receptionist</option>
                     <option value="WAITER">Waiter</option>
                   </select>
                   <div className="flex gap-2 pt-2">
-                    <button type="submit" className={button}>Create Account</button>
-                    <button type="button" className={ghost} onClick={() => setShowStaffForm(false)}>Cancel</button>
+                    <button type="submit" className={button} disabled={savingStaff}>{savingStaff ? 'Creating…' : 'Create Account'}</button>
+                    <button type="button" className={ghost} disabled={savingStaff} onClick={() => { setStaffError(''); setShowStaffForm(false) }}>Cancel</button>
                   </div>
                 </form>
               )}
 
-              {Object.entries(byRole).map(([role, n]) => (
-                <div key={role} className={`${card} flex justify-between`}>
-                  <span>{role}</span>
-                  <span className={t.accentText}>{n}</span>
-                </div>
-              ))}
+              <div className="space-y-2">
+                {data.staff.map((staff) => (
+                  <StaffRow key={`${staff.userId}-${staff.role}`} staff={staff} branchId={branchId}
+                    outlet={selectedBranch?.name} canEdit={hasPermission('staff.update')}
+                    canEditProfile={hasPermission('users.manage')} canRemove={hasPermission('staff.disable')}
+                    onSaved={(notice) => { setNotice(notice); return load() }} />
+                ))}
+              </div>
               {data.staff.length === 0 && !showStaffForm ? (
                 <Empty>No branch-assigned staff yet. Add staff above for {selectedBranch?.name || 'this shop'}.</Empty>
               ) : null}
@@ -514,5 +565,86 @@ export default function AdminDashboard() {
         }}
       />
     </Shell>
+  )
+}
+
+
+function StaffRow({ staff, branchId, outlet, canEdit, canEditProfile, canRemove, onSaved }) {
+  const [draft, setDraft] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const editableRole = STAFF_ROLES.includes(staff.role)
+
+  async function change(operation, message) {
+    setError('')
+    setBusy(true)
+    try {
+      await operation()
+      setDraft(null)
+      await onSaved(message)
+    } catch (err) {
+      setError(errorText(err, 'Could not save this staff change.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function save(event) {
+    event.preventDefault()
+    const operation = canEditProfile
+      ? () => managerApi.updateStaff(branchId, staff.userId, draft)
+      : () => managerApi.changeStaffRole(branchId, staff.userId, draft.role)
+    change(operation, `${staff.fullName}’s details were updated.`)
+  }
+
+  function remove() {
+    if (!window.confirm(`Remove ${staff.fullName}’s access to ${outlet || 'this outlet'}? Their account and history will be kept.`)) return
+    change(() => managerApi.disableStaff(branchId, staff.userId), 'Staff access removed from this outlet.')
+  }
+
+  return (
+    <div className={`${card} space-y-2`}>
+      <p className="font-semibold">{staff.fullName}</p>
+      <p className="text-sm opacity-80">{staff.email} · {staff.role}</p>
+      <Message text={error} />
+      {draft ? (
+        <form className="space-y-3" onSubmit={save}>
+          <fieldset className="grid gap-2" disabled={busy}>
+            {canEditProfile && <>
+              <p className="text-sm">Name, email, and phone apply to the staff account across outlets.</p>
+              <label className="text-sm">Full name
+                <input className={field} required minLength={2} maxLength={120} value={draft.fullName}
+                  onChange={(e) => setDraft({ ...draft, fullName: e.target.value })} />
+              </label>
+              <label className="text-sm">Email
+                <input className={field} required type="email" maxLength={254} value={draft.email}
+                  onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
+              </label>
+              <label className="text-sm">Phone
+                <input className={field} required type="tel" minLength={10} maxLength={15} value={draft.phone}
+                  onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
+              </label>
+            </>}
+            <label className="text-sm">Outlet role
+              <select className={field} value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })}>
+                {STAFF_ROLES.map((role) => <option key={role} value={role}>{role}</option>)}
+              </select>
+            </label>
+          </fieldset>
+          <div className="flex gap-2">
+            <button type="submit" className={button} disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
+            <button type="button" className={ghost} disabled={busy} onClick={() => { setDraft(null); setError('') }}>Cancel</button>
+          </div>
+        </form>
+      ) : editableRole && (
+        <div className="flex flex-wrap gap-2">
+          {canEdit && <button type="button" className={ghost} disabled={busy} onClick={() => {
+            setError('')
+            setDraft({ fullName: staff.fullName, email: staff.email ?? '', phone: staff.phone ?? '', role: staff.role })
+          }}>Edit {canEditProfile ? 'staff' : 'role'}</button>}
+          {canRemove && <button type="button" className={ghost} disabled={busy} onClick={remove}>Remove from outlet</button>}
+        </div>
+      )}
+    </div>
   )
 }

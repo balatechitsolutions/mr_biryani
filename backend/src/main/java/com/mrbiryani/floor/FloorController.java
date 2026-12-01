@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mrbiryani.authorization.BranchAccess;
+import com.mrbiryani.authorization.BranchLookup;
 import com.mrbiryani.common.ApiException;
 
 import jakarta.validation.Valid;
@@ -46,9 +47,12 @@ public class FloorController {
     private final JdbcClient jdbc;
     private final BranchAccess branchAccess;
 
-    public FloorController(JdbcClient jdbc, BranchAccess branchAccess) {
+    private final BranchLookup branches;
+
+    public FloorController(JdbcClient jdbc, BranchAccess branchAccess, BranchLookup branches) {
         this.jdbc = jdbc;
         this.branchAccess = branchAccess;
+        this.branches = branches;
     }
 
     @GetMapping
@@ -57,7 +61,13 @@ public class FloorController {
             @PathVariable UUID branchId,
             @RequestParam(required = false) Instant at
     ) {
-        branchAccess.require(branchId);
+        Instant target = at == null ? Instant.now() : at;
+        boolean staff = branchAccess.hasBranchPermission(branchId, "tables.read")
+                || branchAccess.hasBranchPermission(branchId, "reservations.create");
+        if (!staff) {
+            if (!branchAccess.hasPermission("reservations.manage_own")) throw ApiException.notFound("Branch not found");
+            return availableTables(branches.requireActive(branchId), target);
+        }
 
         // Imminent reservation check: transition AVAILABLE table to RESERVED only when within 45 mins of reservation time
         jdbc.sql("UPDATE dining_tables SET status = 'RESERVED', version = version + 1 "
@@ -71,8 +81,7 @@ public class FloorController {
                 + ") AND status = 'AVAILABLE'")
                 .param("b", branchId).update();
 
-        Instant targetInstant = at != null ? at : Instant.now();
-        java.sql.Timestamp targetTs = java.sql.Timestamp.from(targetInstant);
+        java.sql.Timestamp targetTs = java.sql.Timestamp.from(target);
 
         return Map.of("data", jdbc.sql("SELECT t.id, t.label, t.capacity, t.status, u.full_name AS waiter, "
                 + "u.id AS waiter_user_id, "
@@ -102,11 +111,23 @@ public class FloorController {
                 .query().listOfRows());
     }
 
+    private Map<String, Object> availableTables(UUID branchId, Instant at) {
+        return Map.of("data", jdbc.sql("""
+                SELECT t.id, t.label, t.capacity, t.status, EXISTS (
+                    SELECT 1 FROM reservations r
+                    WHERE r.table_id = t.id AND r.status IN ('CONFIRMED', 'REQUESTED', 'CHECKED_IN')
+                    AND r.starts_at BETWEEN :at - interval '45 minutes' AND :at + interval '45 minutes'
+                ) AS is_slot_reserved
+                FROM dining_tables t WHERE t.branch_id = :branch ORDER BY t.label
+                """).param("at", java.time.OffsetDateTime.ofInstant(at, java.time.ZoneOffset.UTC))
+                .param("branch", branchId).query().listOfRows());
+    }
+
     /** Active waiters in this branch, for assigning tables. Needs only the floor-assignment permission, not staff access. */
     @GetMapping("/waiters")
     @PreAuthorize("hasAnyAuthority('PERM_tables.assign', 'PERM_floor.assign_waiter')")
     Map<String, Object> waiters(@PathVariable UUID branchId) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "tables.assign", "floor.assign_waiter");
         return Map.of("data", jdbc.sql("SELECT u.id AS user_id, u.full_name FROM user_roles ur "
                 + "JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id "
                 + "WHERE ur.branch_id = :b AND ur.is_active AND r.code = 'WAITER' ORDER BY u.full_name")
@@ -116,7 +137,7 @@ public class FloorController {
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_tables.allocate')")
     ResponseEntity<Map<String, Object>> create(@PathVariable UUID branchId, @Valid @RequestBody TableRequest body) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "tables.allocate");
         UUID id = UUID.randomUUID();
         try {
             jdbc.sql("INSERT INTO dining_tables (id, branch_id, label, capacity) VALUES (:id, :b, :l, :c)")
@@ -131,7 +152,7 @@ public class FloorController {
     @PreAuthorize("hasAnyAuthority('PERM_tables.allocate', 'PERM_tables.release')")
     @Transactional
     Map<String, Object> setStatus(@PathVariable UUID branchId, @PathVariable UUID tableId, @Valid @RequestBody StatusRequest body) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "tables.allocate", "tables.release");
         String status = body.status().trim().toUpperCase();
         if (!STATUSES.contains(status)) throw ApiException.badRequest("Status must be one of " + STATUSES);
         int rows = jdbc.sql("UPDATE dining_tables SET status = :s, version = version + 1 WHERE id = :id AND branch_id = :b")
@@ -144,7 +165,7 @@ public class FloorController {
     @PatchMapping("/{tableId}")
     @PreAuthorize("hasAuthority('PERM_tables.allocate')")
     Map<String, Object> updateTable(@PathVariable UUID branchId, @PathVariable UUID tableId, @Valid @RequestBody TableRequest body) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "tables.allocate");
         try {
             int rows = jdbc.sql("UPDATE dining_tables SET label = :l, capacity = :c, version = version + 1 "
                     + "WHERE id = :id AND branch_id = :b")
@@ -160,7 +181,7 @@ public class FloorController {
     @DeleteMapping("/{tableId}")
     @PreAuthorize("hasAuthority('PERM_tables.allocate')")
     ResponseEntity<Void> deleteTable(@PathVariable UUID branchId, @PathVariable UUID tableId) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "tables.allocate");
         String status = jdbc.sql("SELECT status FROM dining_tables WHERE id = :id AND branch_id = :b")
                 .param("id", tableId).param("b", branchId).query(String.class).optional()
                 .orElseThrow(() -> ApiException.notFound("Table not found"));
@@ -174,7 +195,7 @@ public class FloorController {
     @PreAuthorize("hasAuthority('PERM_tables.assign')")
     @Transactional
     Map<String, Object> assign(@PathVariable UUID branchId, @PathVariable UUID tableId, @Valid @RequestBody AssignRequest body) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "tables.assign");
         boolean tableHere = jdbc.sql("SELECT EXISTS (SELECT 1 FROM dining_tables WHERE id = :id AND branch_id = :b)")
                 .param("id", tableId).param("b", branchId).query(Boolean.class).single();
         if (!tableHere) throw ApiException.notFound("Table not found");

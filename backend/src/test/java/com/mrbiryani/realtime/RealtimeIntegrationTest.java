@@ -1,5 +1,6 @@
 package com.mrbiryani.realtime;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -21,6 +22,8 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageDeliveryException;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
@@ -88,7 +91,12 @@ class RealtimeIntegrationTest {
 
     /** Runs a STOMP CONNECT through the interceptor and returns the principal it attached (or throws). */
     private Principal connect(String authorizationHeader) {
+        return connect(authorizationHeader, UUID.randomUUID().toString());
+    }
+
+    private Principal connect(String authorizationHeader, String sessionId) {
         StompHeaderAccessor acc = StompHeaderAccessor.create(StompCommand.CONNECT);
+        acc.setSessionId(sessionId);
         if (authorizationHeader != null) acc.setNativeHeader("Authorization", authorizationHeader);
         acc.setLeaveMutable(true);
         Message<byte[]> msg = MessageBuilder.createMessage(new byte[0], acc.getMessageHeaders());
@@ -130,6 +138,25 @@ class RealtimeIntegrationTest {
         subscribe(managerMain, kitchen);
         assertThatThrownBy(() -> subscribe(cashier, kitchen)).isInstanceOf(MessageDeliveryException.class);
         assertThatThrownBy(() -> subscribe(managerNorth, kitchen)).isInstanceOf(MessageDeliveryException.class);
+    }
+
+    @Test
+    void existingSubscriptionStopsReceivingAfterOutletAccessIsRevoked() throws Exception {
+        String sessionId = UUID.randomUUID().toString();
+        Principal manager = connect("Bearer " + staffWithRole("MANAGER", mainBranch), sessionId);
+        String destination = "/topic/branches/" + mainBranch + "/orders";
+        subscribe(manager, destination);
+
+        var headers = SimpMessageHeaderAccessor.create(SimpMessageType.MESSAGE);
+        headers.setDestination(destination);
+        headers.setSessionId(sessionId);
+        var update = MessageBuilder.createMessage(new byte[0], headers.getMessageHeaders());
+        var outbound = interceptor.outbound();
+        assertThat(outbound.preSend(update, null)).isSameAs(update);
+
+        jdbc.sql("UPDATE user_roles SET is_active = FALSE WHERE user_id = :user AND branch_id = :branch")
+                .param("user", UUID.fromString(manager.getName())).param("branch", mainBranch).update();
+        assertThat(outbound.preSend(update, null)).isNull();
     }
 
     @Test

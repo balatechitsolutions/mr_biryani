@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ShieldCheck, RotateCcw, Check, Sparkles, AlertCircle, CheckCircle2, ArrowLeft, Lock } from 'lucide-react'
+import { ShieldCheck, RotateCcw, Check, AlertCircle, CheckCircle2, ArrowLeft, Lock } from 'lucide-react'
 import { ApiError } from '../api/client'
 import { adminApi } from '../api/staff'
 import { useAuth } from '../auth/AuthContext'
@@ -19,73 +19,53 @@ const CUSTOMER_MODULE = new Set([
   'reservations.manage_own', 'bills.read_own', 'payments.pay_own', 'recommendations.read'
 ])
 
-const SYSTEM_DEFAULTS = {
-  CUSTOMER: [
-    'menu.read',
-    'customer.profile.read_own', 'customer.profile.update_own',
-    'orders.create_own', 'orders.read_own', 'orders.track_own',
-    'reservations.manage_own', 'bills.read_own', 'payments.pay_own', 'recommendations.read'
-  ],
-  WAITER: [
-    'profile.read_own', 'profile.update_own', 'menu.read',
-    'orders.create', 'orders.read', 'orders.update', 'orders.send_to_kitchen',
-    'tables.read', 'reservations.read', 'kitchen.orders.read',
-    'service.status.read', 'service.status.update'
-  ],
-  RECEPTIONIST: [
-    'profile.read_own', 'profile.update_own', 'menu.read',
-    'orders.read', 'reservations.create', 'reservations.read', 'reservations.update',
-    'reservations.confirm', 'reservations.cancel', 'reservations.check_in',
-    'tables.read', 'tables.allocate', 'tables.transfer', 'tables.release',
-    'floor.read', 'service.status.read'
-  ],
-  CAPTAIN: [
-    'profile.read_own', 'profile.update_own', 'menu.read',
-    'orders.create', 'orders.read', 'orders.update', 'orders.send_to_kitchen', 'orders.cancel',
-    'reservations.create', 'reservations.read', 'reservations.update', 'reservations.confirm',
-    'reservations.check_in', 'tables.read', 'tables.allocate', 'tables.assign', 'tables.transfer',
-    'tables.release', 'floor.read', 'floor.supervise', 'floor.assign_waiter',
-    'kitchen.orders.read', 'kitchen.orders.coordinate', 'service.status.read', 'service.status.update',
-    'inventory.read'
-  ],
-  CASHIER: [
-    'profile.read_own', 'profile.update_own', 'menu.read',
-    'orders.create', 'orders.read', 'tables.read', 'reservations.read', 'service.status.read',
-    'billing.generate', 'billing.read', 'billing.split', 'billing.reprint',
-    'payments.collect', 'payments.read', 'payments.refund', 'discounts.apply'
-  ],
-  MANAGER: [
-    'profile.read_own', 'profile.update_own', 'menu.read',
-    'orders.create', 'orders.read', 'orders.update', 'orders.send_to_kitchen', 'orders.cancel', 'orders.cancel.approve',
-    'tables.read', 'tables.allocate', 'tables.assign', 'tables.transfer', 'tables.release',
-    'reservations.create', 'reservations.read', 'reservations.update', 'reservations.confirm', 'reservations.cancel', 'reservations.check_in',
-    'floor.read', 'floor.supervise', 'floor.assign_waiter',
-    'kitchen.orders.read', 'kitchen.orders.coordinate', 'service.status.read', 'service.status.update',
-    'billing.generate', 'billing.read', 'billing.split', 'billing.reprint',
-    'payments.collect', 'payments.read', 'payments.refund', 'payments.refund.approve', 'payments.reconcile',
-    'discounts.apply', 'discounts.approve',
-    'staff.read', 'staff.create', 'staff.update', 'staff.disable', 'staff.assign_responsibility',
-    'inventory.read', 'inventory.update', 'inventory.adjust', 'inventory.purchase.manage',
-    'expenses.read', 'expenses.create', 'expenses.approve',
-    'feedback.read', 'feedback.moderate',
-    'reports.sales.read', 'reports.revenue.read', 'reports.inventory.read', 'reports.staff_performance.read', 'reports.export'
-  ]
+// These catalogue entries have no independent server-side action or access check.
+const RESERVED_PERMISSIONS = new Set([
+  'billing.reprint', 'billing.split', 'bills.read_own',
+  'customer.profile.read_own', 'customer.profile.update_own',
+  'discounts.apply', 'discounts.approve', 'floor.read', 'floor.supervise',
+  'integrations.manage', 'inventory.purchase.manage', 'kitchen.orders.coordinate',
+  'orders.cancel.approve', 'orders.send_to_kitchen', 'orders.track_own',
+  'payments.pay_own', 'payments.read', 'payments.reconcile',
+  'profile.read_own', 'profile.update_own', 'recommendations.read',
+  'reports.export', 'reports.inventory.read', 'reports.revenue.read',
+  'reports.staff_performance.read', 'reservations.update', 'security.manage',
+  'service.status.read', 'service.status.update', 'settings.manage',
+  'staff.assign_responsibility', 'tables.transfer',
+])
+
+const ACTION_LABELS = {
+  'orders.read': 'View outlet orders',
+  'orders.update': 'Change order status',
+  'orders.create': 'Create outlet orders',
+  'orders.cancel': 'Cancel outlet orders',
+  'tables.read': 'View outlet tables',
+  'tables.allocate': 'Manage outlet tables',
+  'staff.read': 'View outlet staff',
+  'staff.update': 'Change staff roles at an outlet',
+  'staff.create': 'Create staff accounts',
+  'staff.disable': 'Remove staff access from an outlet',
+  'reports.sales.read': 'View outlet sales reports',
+  'menu.read': 'Show menu features in staff screens',
 }
 
 const card = 'rounded-2xl border border-white/10 bg-[#111010] p-5 shadow-lg'
 
 export default function Admin() {
-  const { refreshPermissions } = useAuth()
+  const { refreshPermissions, hasPermission } = useAuth()
   const [roles, setRoles] = useState([])
   const [catalogue, setCatalogue] = useState([])
   const [selected, setSelected] = useState(null)
   const [draft, setDraft] = useState(new Set())
   const [filter, setFilter] = useState('')
+  const [showReserved, setShowReserved] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const canEdit = hasPermission('roles.permissions.update')
 
   const loadData = useCallback(async () => {
+    setError('')
     try {
       const [r, p] = await Promise.all([adminApi.roles(), adminApi.permissions()])
       const roleList = Array.isArray(r) ? r : []
@@ -108,6 +88,9 @@ export default function Admin() {
   const role = useMemo(() => roles.find((r) => r.code === selected), [roles, selected])
 
   const selectRole = (code) => {
+    if (busy || code === selected) return
+    if (dirty && !window.confirm('Discard unsaved permission changes?')) return
+    setFilter('')
     const target = roles.find((r) => r.code === code)
     setSelected(code)
     setDraft(new Set(target?.permissions || []))
@@ -118,7 +101,7 @@ export default function Admin() {
   // Permission eligibility check per role
   const isKeyEligible = useCallback((key, roleCode) => {
     if (!roleCode) return false
-    if (roleCode === 'ADMIN') return true
+    if (roleCode === 'ADMIN') return !CUSTOMER_MODULE.has(key)
     if (roleCode === 'CUSTOMER') {
       return CUSTOMER_MODULE.has(key) || key === 'menu.read'
     }
@@ -135,17 +118,20 @@ export default function Admin() {
 
   const groups = useMemo(() => {
     const byModule = {}
+    const query = filter.trim().toLowerCase()
     for (const p of catalogue) {
-      if (filter && !p.key.toLowerCase().includes(filter.toLowerCase()) && !p.module.toLowerCase().includes(filter.toLowerCase())) {
+      if (!showReserved && RESERVED_PERMISSIONS.has(p.key)) continue
+      const searchable = [p.key, p.module, ACTION_LABELS[p.key], p.description].join(' ').toLowerCase()
+      if (query && !searchable.includes(query)) {
         continue
       }
       ;(byModule[p.module] ??= []).push(p)
     }
     return Object.entries(byModule).sort(([a], [b]) => a.localeCompare(b))
-  }, [catalogue, filter])
+  }, [catalogue, filter, showReserved])
 
   const toggle = (key) => {
-    if (isKeyLocked(key, selected)) return
+    if (busy || !canEdit || isKeyLocked(key, selected)) return
     if (!isKeyEligible(key, selected)) return
 
     setDraft((current) => {
@@ -156,56 +142,52 @@ export default function Admin() {
     })
   }
 
-  const applyDefaults = () => {
-    if (!selected) return
-    const defaults = SYSTEM_DEFAULTS[selected] || []
-    setDraft(new Set(defaults))
-    setNotice(`Reset ${role?.name || selected} to system baseline defaults. Click 'Save changes' to apply.`)
+  const discardChanges = () => {
+    setDraft(new Set(role.permissions))
+    setNotice('')
     setError('')
   }
 
-  const selectAllEligible = () => {
-    if (!selected) return
-    const next = new Set(draft)
-    for (const p of catalogue) {
-      if (isKeyEligible(p.key, selected)) {
-        next.add(p.key)
-      }
-    }
-    setDraft(next)
-  }
-
   const save = async () => {
-    if (!selected || !role) return
+    if (!selected || !role || !canEdit || busy || !canSave) return
+    const cleanup = invalidKeys.length ? `\n\nRemove incompatible saved permissions: ${invalidKeys.join(', ')}.` : ''
+    if (!window.confirm(`Apply these permissions to everyone with the ${role.name} role?${cleanup}`)) return
     setError('')
     setNotice('')
     setBusy(true)
 
     try {
-      const response = await adminApi.updateRolePermissions(selected, [...draft])
-      const updatedKeys = response?.permissions || response?.data?.permissions || [...draft]
+      const response = await adminApi.updateRolePermissions(selected, eligibleKeys)
+      const updatedKeys = response?.permissions
+      if (!Array.isArray(updatedKeys)) {
+        throw new Error('The server did not confirm which permissions were saved. Reload to check the saved settings.')
+      }
 
       setRoles((current) =>
         current.map((r) => (r.code === selected ? { ...r, permissions: updatedKeys } : r))
       )
       setDraft(new Set(updatedKeys))
-      setNotice(`✅ Permissions successfully updated for ${role.name}. Changes apply immediately across all sessions.`)
+      setNotice(`Saved for ${role.name}. The server applies these permissions on the next protected request.`)
 
       // Refresh current user permissions in case admin's own permissions changed
       if (refreshPermissions) {
         await refreshPermissions().catch(() => {})
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'The permissions could not be saved.')
+      setError(err instanceof Error ? err.message : 'The permissions could not be saved.')
     } finally {
       setBusy(false)
     }
   }
 
   const rolePermissions = role?.permissions || []
+  const eligibleKeys = [...draft].filter((key) => isKeyEligible(key, selected))
+  const invalidKeys = [...draft].filter((key) => !isKeyEligible(key, selected))
   const dirty = Boolean(
     role && (draft.size !== rolePermissions.length || rolePermissions.some((p) => !draft.has(p)))
   )
+
+  const canSave = dirty || invalidKeys.length > 0
 
   return (
     <main className="min-h-screen bg-[#080808] px-4 py-10 text-white sm:px-6">
@@ -221,7 +203,7 @@ export default function Admin() {
               Role & <span className="text-[#D4A63A]">Permissions Console</span>
             </h1>
             <p className="mt-1 text-xs text-neutral-400">
-              Customize operational capabilities, service rules, and permissions across restaurant staff and customer roles.
+              Choose a role, check the actions it can perform, then click Save changes. These settings apply to everyone with that role.
             </p>
           </div>
 
@@ -230,8 +212,13 @@ export default function Admin() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-semibold text-neutral-200 transition hover:bg-white/10 hover:text-white"
           >
             <ArrowLeft size={14} />
-            <span>My Dashboard</span>
+            <span>Back to Admin console</span>
           </Link>
+        </div>
+
+        <div className={card}>
+          <p className="text-sm"><strong>Change one person’s role</strong> in <Link to="/dashboard" className="text-[#E0B246] underline">Admin console</Link> → Outlets → Open outlet → Staff &amp; Approvals. For manager access, go to Managers → Edit outlet assignments.</p>
+          {!canEdit && <p className="mt-2 text-sm text-neutral-400">Your account can view role permissions.</p>}
         </div>
 
         {/* Notices & Errors */}
@@ -239,7 +226,7 @@ export default function Admin() {
           <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-950/20 p-4 text-xs text-rose-300">
             <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
             <div>
-              <p className="font-bold">Could not update permissions</p>
+              <p className="font-bold">Roles and permissions error</p>
               <p className="mt-0.5">{error}</p>
             </div>
           </div>
@@ -268,6 +255,9 @@ export default function Admin() {
                 return (
                   <button
                     key={r.code}
+                    type="button"
+                    aria-pressed={isCurrent}
+                    disabled={busy}
                     onClick={() => selectRole(r.code)}
                     className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-3 text-left transition ${
                       isCurrent
@@ -310,27 +300,18 @@ export default function Admin() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={applyDefaults}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-neutral-300 hover:bg-white/10 hover:text-white transition"
-                    title="Reset role to factory defaults"
+                    onClick={discardChanges}
+                    disabled={!dirty || busy}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-neutral-300 disabled:opacity-40"
                   >
                     <RotateCcw size={13} />
-                    <span>Reset Defaults</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={selectAllEligible}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4A63A]/30 bg-[#141210] px-3 py-2 text-xs font-semibold text-[#D4A63A] hover:bg-[#D4A63A]/10 transition"
-                  >
-                    <Sparkles size={13} />
-                    <span>Select All Eligible</span>
+                    <span>Discard edits</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={save}
-                    disabled={!dirty || busy}
+                    disabled={!canEdit || !canSave || busy}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#E0B246] to-[#C39327] px-4 py-2 text-xs font-bold text-black shadow-lg shadow-[#D4A63A]/20 transition hover:brightness-110 active:scale-95 disabled:opacity-40"
                   >
                     <Check size={14} className="stroke-[3]" />
@@ -348,6 +329,17 @@ export default function Admin() {
                 aria-label="Filter permission keys"
               />
 
+              <label className="flex items-center gap-2 text-sm text-neutral-300">
+                <input type="checkbox" checked={showReserved} onChange={(event) => setShowReserved(event.target.checked)} />
+                Show permissions without a server-side action
+              </label>
+              {invalidKeys.length > 0 && (
+                <p className="text-sm text-amber-300">
+                  {role.name} has incompatible permissions ({invalidKeys.join(', ')}). Saving removes them from this role.
+                </p>
+              )}
+              {dirty && <p role="status" className="text-sm text-[#E0B246]">Unsaved changes</p>}
+              {groups.length === 0 && <p className="text-sm text-neutral-400">No permissions match your search.</p>}
               {/* Module Groups */}
               <div className="space-y-4">
                 {groups.map(([module, keys]) => (
@@ -382,9 +374,8 @@ export default function Admin() {
                         }
 
                         return (
-                          <div
+                          <label
                             key={p.key}
-                            onClick={() => eligible && !locked && toggle(p.key)}
                             className={`flex items-start gap-2.5 rounded-xl border p-2.5 transition select-none ${
                               !eligible
                                 ? 'border-white/5 bg-white/[0.02] opacity-40 cursor-not-allowed'
@@ -398,14 +389,14 @@ export default function Admin() {
                             <input
                               type="checkbox"
                               checked={isGranted}
-                              disabled={!eligible || locked}
+                              disabled={!canEdit || busy || !eligible || locked}
                               onChange={() => toggle(p.key)}
                               className="mt-0.5 rounded accent-[#D4A63A] cursor-pointer"
                             />
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className={`font-mono text-xs ${isGranted ? 'font-bold text-white' : 'text-neutral-300'}`}>
-                                  {p.key}
+                                  {ACTION_LABELS[p.key] || p.description || p.key}
                                 </span>
                                 {badgeText && (
                                   <span className={`rounded px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider border ${badgeColor} inline-flex items-center gap-0.5`}>
@@ -414,13 +405,16 @@ export default function Admin() {
                                   </span>
                                 )}
                               </div>
-                              {p.description && (
+                              {RESERVED_PERMISSIONS.has(p.key) && (
+                                <p className="mt-1 text-xs text-amber-300">No independent server-side action.</p>
+                              )}
+                              {(p.description || ACTION_LABELS[p.key]) && (
                                 <p className="mt-0.5 text-[11px] text-neutral-400 line-clamp-1">
-                                  {p.description}
+                                  {p.key}
                                 </p>
                               )}
                             </div>
-                          </div>
+                          </label>
                         )
                       })}
                     </div>
@@ -429,7 +423,7 @@ export default function Admin() {
               </div>
             </section>
           ) : (
-            <div className="py-20 text-center text-sm text-neutral-400">Loading roles and permissions…</div>
+            <div className="py-20 text-center text-sm text-neutral-400">{error ? <button type="button" onClick={loadData} className="underline">Try again</button> : 'Loading roles and permissions…'}</div>
           )}
         </div>
       </div>

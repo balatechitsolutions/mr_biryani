@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mrbiryani.authorization.AuthorizationRepository;
 import com.mrbiryani.authorization.BranchAccess;
 import com.mrbiryani.common.ApiException;
 import com.mrbiryani.order.OrderService.Line;
@@ -56,16 +55,13 @@ public class OrderController {
 
     private final OrderService orders;
     private final BranchAccess branchAccess;
-    private final AuthorizationRepository authRepo;
 
     public OrderController(
             OrderService orders,
-            BranchAccess branchAccess,
-            AuthorizationRepository authRepo
+            BranchAccess branchAccess
     ) {
         this.orders = orders;
         this.branchAccess = branchAccess;
-        this.authRepo = authRepo;
     }
 
     // Customer places an online order.
@@ -101,7 +97,7 @@ public class OrderController {
             @RequestHeader("Idempotency-Key")
             @NotBlank @Size(min = 8, max = 64) String idempotencyKey
     ) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "orders.create");
 
         List<Line> lines = body.items().stream()
                 .map(l -> new Line(l.menuItemId(), l.quantity()))
@@ -169,7 +165,7 @@ public class OrderController {
             @Valid @RequestBody StatusRequest body
     ) {
         OrderView view = orders.get(id);
-        branchAccess.require(view.branchId());
+        branchAccess.require(view.branchId(), "orders.update", "orders.cancel");
 
         OrderStatus to = parse(body.status());
 
@@ -180,8 +176,8 @@ public class OrderController {
                         to,
                         branchAccess.currentUserId(),
                         false,
-                        branchAccess.hasPermission("orders.update"),
-                        branchAccess.hasPermission("orders.cancel")
+                        branchAccess.hasBranchPermission(view.branchId(), "orders.update"),
+                        branchAccess.hasBranchPermission(view.branchId(), "orders.cancel")
                 )
         );
     }
@@ -193,7 +189,7 @@ public class OrderController {
             @PathVariable UUID branchId,
             @RequestParam(required = false) String status
     ) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "orders.read");
 
         return orders.listForBranch(
                 branchId,
@@ -210,8 +206,7 @@ public class OrderController {
         }
 
         boolean staffCanSee =
-                branchAccess.hasPermission("orders.read")
-                        && authRepo.hasBranchAccess(me, view.branchId());
+                branchAccess.hasBranchPermission(view.branchId(), "orders.read");
 
         if (!staffCanSee) {
             throw ApiException.notFound("Order not found");
