@@ -26,29 +26,30 @@ The system is designed for seven predefined roles with customizable permissions 
 - [Final RBAC specification](./backend/docs/rbac.md)
 - [Backend data-flow diagrams](./backend/docs/data-flow-diagrams.md)
 - [Frontend RBAC integration contract](./mr-biryani/docs/rbac-integration.md)
-- [React Native mobile implementation plan](./react-native/README.md)
-- [RAG chatbot architecture and rollout plan](./backend/docs/rag-chatbot-architecture.md)
+- [Mobile APK build and Render deployment](./react-native/README.md#render-backend-and-apk)
 
 ## Important implementation status
 
 The frontend currently includes prototype/mock authentication and browser-local demo data. This is not production authentication or secure RBAC. The backend and production authorization system remain planned work; see the implementation roadmap before treating any workflow as production-ready.
 
+## Render backend and Android APK
 
-## Shared backend architecture
+The repository includes a Render Blueprint at [`render.yaml`](./render.yaml). In Render, choose **New > Blueprint**, connect this repository, and apply the Blueprint. It creates the Docker-based Spring backend and PostgreSQL database. After deployment, verify:
 
-The React website (`mr-biryani/`) and React Native mobile application (`react-native/`) are two clients of the **same backend** in `backend/`. Both use the same versioned HTTPS API, PostgreSQL database, authentication/session lifecycle, seven-role RBAC permission model, branch/ownership policies and business workflows. Do not create a separate backend, database, authentication system or duplicate business rules for mobile. Client-specific UI and device integrations belong in their respective frontend applications; authorization and business invariants are enforced by the shared backend.
+```text
+https://<your-render-service>.onrender.com/actuator/health
+```
 
+The response must contain `"status":"UP"`. Set the required `JWT_SECRET` (at least 32 bytes) and any optional production credentials in the Render dashboard; never commit them.
 
-## AI assistant (planned)
+Build the signed Android APK with EAS from [`react-native/`](./react-native/):
 
-The product roadmap includes a **RAG-powered restaurant assistant** for the React website and React Native app. Both clients will use one shared `/api/v1/chat` backend module, approved restaurant knowledge, PostgreSQL with pgvector, provider adapters, source citations and the existing seven-role RBAC/branch/ownership policies. Initial scope is read-only menu, FAQ, restaurant policy and public branch information. Private order/reservation lookups must use authenticated domain services; the assistant must not execute payments, refunds or other transactions from generated text. This is a planned feature, not implemented functionality. See [RAG chatbot architecture](./backend/docs/rag-chatbot-architecture.md).
+```powershell
+cd react-native
+npx eas-cli@latest login
+npx eas-cli@latest init
+npx eas-cli@latest env:create --name EXPO_PUBLIC_API_BASE_URL --value https://<your-render-service>.onrender.com --environment preview --scope project
+npx eas-cli@latest build --platform android --profile preview
+```
 
-
-
-## AI assistant / RAG — planned
-
-The RAG-powered restaurant assistant is a documented future feature, not a completed backend or mobile implementation. The React website UI may be developed independently, but the shared backend API, knowledge ingestion, embeddings, vector retrieval and model orchestration remain planned. React Native will consume the same shared API in a later phase; no separate mobile RAG implementation is planned.
-
-- [RAG architecture and rollout plan](./backend/docs/rag-chatbot-architecture.md)
-- [Backend implementation plan](./backend/README.md#ai-assistant--rag--documentation-only)
-- [React Native integration plan](./react-native/README.md#ai-assistant--rag-integration--documentation-only)
+Download the APK from the build URL printed by EAS. The `preview` profile produces an installable internal-distribution APK and uses the Render API URL at build time.

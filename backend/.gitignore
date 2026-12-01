@@ -1,1 +1,4 @@
-node_modules/\n.env\n.env.*\n!.env.example\ncoverage/\n
+target/
+.env
+*.iml
+.idea/
