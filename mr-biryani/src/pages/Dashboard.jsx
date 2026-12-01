@@ -1,5 +1,7 @@
 import { Navigate } from 'react-router-dom'
+import BRAND from '../config/brand'
 import { useAuth } from '../auth/AuthContext'
+import { useBranchContext } from '../context/BranchContext'
 import AdminDashboard from './dashboards/AdminDashboard'
 import ManagerDashboard from './dashboards/ManagerDashboard'
 import CaptainDashboard from './dashboards/CaptainDashboard'
@@ -20,9 +22,12 @@ const BY_ROLE = [
 
 export default function Dashboard() {
   const { status, roles } = useAuth()
-  if (status === 'loading') return <p className="px-6 py-20 text-center text-neutral-400">Loading your dashboard…</p>
+  const { branchId } = useBranchContext()
+  if (status === 'loading') {
+    return <p className={`px-6 py-20 text-center ${BRAND.theme.textMuted}`}>Loading your dashboard…</p>
+  }
   if (status !== 'authenticated') return <Navigate to="/login" replace />
   const match = BY_ROLE.find(([role]) => roles.includes(role))
   const View = match ? match[1] : CustomerDashboard
-  return <View />
+  return <View key={branchId || 'default'} />
 }

@@ -23,6 +23,7 @@ import {
 import { addToCart, getCart } from '../utils/cart'
 import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { useBranchContext } from '../context/BranchContext'
 import { MotionStyles, Reveal, SafeImg } from '../components/Motion'
 import { DEFAULT_MENU } from '../data/menuData'
 
@@ -86,7 +87,9 @@ export default function Home({ initialSection }) {
   const { user, hasPermission } = useAuth()
   const [searchParams] = useSearchParams()
   const tableId = searchParams.get('tableId')
-  const branchId = searchParams.get('branchId')
+  const urlBranchId = searchParams.get('branchId')
+  const { branchId: activeBranchId } = useBranchContext()
+  const branchId = urlBranchId || activeBranchId
 
   // Menu State
   const menuRef = useRef(null)
@@ -203,7 +206,7 @@ export default function Home({ initialSection }) {
   const getItemCartQty = (id) => cart.find((x) => x.id === id)?.quantity || 0
 
   const handleAddToCart = (item) => {
-    addToCart({ id: item.id, name: item.name, price: item.price })
+    addToCart({ id: item.id, name: item.name, price: item.price }, branchId)
     setRecentlyAddedId(item.id)
     setCartBarCollapsed(false)
     setTimeout(() => {

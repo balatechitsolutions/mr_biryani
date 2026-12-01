@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus, Search, Utensils, Layers, Eye, EyeOff, X, Edit3 } from 'lucide-react'
+import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { floorApi, managerApi, feedbackApi, menuApi } from '../../api/staff'
 import { useBranch, card, button, ghost, field, money, daysAgo, today, errorText, TABLE_STATUSES } from './shared'
@@ -14,7 +15,7 @@ const num = (v) => String(v).replace(/[^\d.]/g, '')
 
 export default function ManagerDashboard() {
   const { user, hasPermission } = useAuth()
-  const { branchId, error: branchError } = useBranch()
+  const { branchId, error: branchError, reportBranchDenied } = useBranch()
   const [tab, setTab] = useState('overview')
   const [data, setData] = useState({ inventory: [], expenses: [], refunds: [], staff: [], reviews: [], tables: [], menu: [], sales: null, daily: [] })
   const [error, setError] = useState('')
@@ -39,6 +40,7 @@ export default function ManagerDashboard() {
 
   const load = useCallback(async () => {
     if (!branchId) return
+    setError('')
     try {
       const days = Array.from({ length: 7 }, (_, i) => daysAgo(6 - i))
       const [inventory, expenses, refunds, staff, reviews, sales, daily, tables, menu] = await Promise.all([
@@ -54,9 +56,12 @@ export default function ManagerDashboard() {
       ])
       setData({ inventory, expenses, refunds, staff, reviews, sales, daily, tables, menu: menu.categories ?? [] })
     } catch (err) {
+      if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
+        reportBranchDenied?.(branchId)
+      }
       setError(errorText(err, 'Could not load the dashboard.'))
     }
-  }, [branchId, hasPermission])
+  }, [branchId, hasPermission, reportBranchDenied])
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load()

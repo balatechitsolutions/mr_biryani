@@ -1,84 +1,119 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { CalendarDays, Clock3, Users, CheckCircle2 } from 'lucide-react'
+import { CalendarDays, Clock3, Users, CheckCircle2, MapPin } from 'lucide-react'
 import ProtectedRoute from '../components/ProtectedRoute'
+import BRAND from '../config/brand'
 import { useAuth } from '../auth/AuthContext'
+import { useBranchContext } from '../context/BranchContext'
 import { api, ApiError } from '../api/client'
 
-const field = 'w-full rounded-xl border border-white/10 bg-[#080808] px-4 py-3 text-white outline-none transition focus:border-[#D4A63A]'
-const STATUS_LABEL = { REQUESTED: 'Requested', CONFIRMED: 'Confirmed', CHECKED_IN: 'Checked in', CANCELLED: 'Cancelled' }
+const STATUS_LABEL = {
+  REQUESTED: 'Requested',
+  CONFIRMED: 'Confirmed',
+  CHECKED_IN: 'Checked in',
+  CANCELLED: 'Cancelled',
+}
 const timeOf = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '')
-
-const DEFAULT_BRANCHES = [
-  { id: '86841c23-a243-4282-bb0d-65415b68ae36', code: 'MAIN', name: 'Mr. Biryani - BTM 1st Stage (Main)' }
-]
 
 function ReservationsContent() {
   const { user, hasPermission, isStaff } = useAuth()
+  const {
+    branches,
+    accessibleBranches,
+    branchId,
+    selectedBranch,
+    hasMultipleBranches,
+    selectBranch,
+    error: branchError,
+  } = useBranchContext()
+  const t = BRAND.theme
+
   const canReserve = hasPermission('reservations.manage_own') || hasPermission('reservations.create')
-  const [branches, setBranches] = useState(DEFAULT_BRANCHES)
   const [tables, setTables] = useState([])
   const [mine, setMine] = useState([])
-  const [form, setForm] = useState({ branchId: DEFAULT_BRANCHES[0].id, date: '', time: '19:00', guests: '2', tableId: '', notes: '' })
+  const [form, setForm] = useState({ date: '', time: '19:00', guests: '2', tableId: '', notes: '' })
   const [saved, setSaved] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const reload = () => api.get('/api/v1/reservations/mine').then(setMine).catch(() => setMine([]))
+  const reload = useCallback(() => {
+    api.get('/api/v1/reservations/mine').then(setMine).catch(() => setMine([]))
+  }, [])
 
-  const loadTables = (branchId, dateVal = form.date, timeVal = form.time) => {
-    if (!branchId) return
-    let query = ''
-    if (dateVal && timeVal) {
-      const dt = new Date(`${dateVal}T${timeVal}:00`)
-      if (!Number.isNaN(dt.getTime())) {
-        query = `?at=${encodeURIComponent(dt.toISOString())}`
+  const loadTables = useCallback(
+    (targetBranchId, dateVal = form.date, timeVal = form.time) => {
+      if (!targetBranchId) {
+        setTables([])
+        return
       }
+      let query = ''
+      if (dateVal && timeVal) {
+        const dt = new Date(`${dateVal}T${timeVal}:00`)
+        if (!Number.isNaN(dt.getTime())) {
+          query = `?at=${encodeURIComponent(dt.toISOString())}`
+        }
+      }
+      api
+        .get(`/api/v1/branches/${targetBranchId}/tables${query}`)
+        .then((res) => {
+          const list = Array.isArray(res) ? res : res?.data || []
+          setTables(list)
+        })
+        .catch(() => setTables([]))
+    },
+    [form.date, form.time]
+  )
+
+  useEffect(() => {
+    reload()
+  }, [reload])
+
+  useEffect(() => {
+    let active = true
+    Promise.resolve().then(() => {
+      if (!active) return
+      setForm((f) => ({ ...f, tableId: '' }))
+      setTables([])
+      setSaved(null)
+      setError('')
+      if (branchId) {
+        loadTables(branchId, form.date, form.time)
+      }
+    })
+    return () => {
+      active = false
     }
-    api.get(`/api/v1/branches/${branchId}/tables${query}`)
-      .then((res) => {
-        const list = Array.isArray(res) ? res : (res?.data || [])
-        setTables(list)
-      })
-      .catch(() => setTables([]))
-  }
+  }, [branchId, form.date, form.time, loadTables])
 
   const change = (e) => {
     const { name, value } = e.target
-    setForm((current) => {
-      const updated = { ...current, [name]: value }
-      if (name === 'date' || name === 'time') {
-        loadTables(updated.branchId, updated.date, updated.time)
-      }
-      return updated
-    })
+    setForm((current) => ({ ...current, [name]: value }))
   }
 
-  useEffect(() => {
-    api.get('/api/v1/branches').then((list) => {
-      if (Array.isArray(list) && list.length > 0) {
-        setBranches(list)
-        const chosen = list[0].id
-        setForm((f) => ({ ...f, branchId: f.branchId || chosen }))
-        loadTables(chosen, form.date, form.time)
-      }
-    }).catch((err) => {
-      console.warn('Could not load branches, using default:', err)
-      loadTables(DEFAULT_BRANCHES[0].id, form.date, form.time)
-    })
-    reload()
-  }, [])
+  const branchNameById = useMemo(
+    () => Object.fromEntries(branches.map((b) => [b.id, b.name])),
+    [branches]
+  )
 
-  const handleBranchChange = (e) => {
-    const bId = e.target.value
-    setForm((f) => ({ ...f, branchId: bId, tableId: '' }))
-    loadTables(bId, form.date, form.time)
-  }
+  const visibleReservations = useMemo(() => {
+    if (!Array.isArray(mine)) return []
+    const restaurantBranchIds = new Set(branches.map((b) => b.id))
+    const scoped = restaurantBranchIds.size > 0
+      ? mine.filter((r) => restaurantBranchIds.has(r.branchId))
+      : mine
+    if (hasMultipleBranches && branchId) {
+      return scoped.filter((r) => r.branchId === branchId)
+    }
+    return scoped
+  }, [mine, branches, hasMultipleBranches, branchId])
 
   const submit = async (event) => {
     event.preventDefault()
     setError('')
-    // Interpret the chosen date and time in the visitor's local timezone; the API expects an absolute instant.
+    if (!branchId) {
+      setError('Select a physical shop first.')
+      return
+    }
     const startsAt = new Date(`${form.date}T${form.time}:00`)
     if (Number.isNaN(startsAt.getTime()) || startsAt <= new Date()) {
       setError('Choose a date and time in the future.')
@@ -86,7 +121,7 @@ function ReservationsContent() {
     }
     setBusy(true)
     try {
-      const reservation = await api.post(`/api/v1/branches/${form.branchId}/reservations`, {
+      const reservation = await api.post(`/api/v1/branches/${branchId}/reservations`, {
         partySize: Number(form.guests),
         startsAt: startsAt.toISOString(),
         notes: form.notes || undefined,
@@ -95,7 +130,7 @@ function ReservationsContent() {
       })
       setSaved(reservation)
       reload()
-      loadTables(form.branchId)
+      loadTables(branchId)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not send the reservation request.')
     } finally {
@@ -107,7 +142,7 @@ function ReservationsContent() {
     try {
       await api.post(`/api/v1/reservations/${id}/cancel`)
       reload()
-      loadTables(form.branchId)
+      loadTables(branchId)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not cancel the reservation.')
     }
@@ -117,44 +152,62 @@ function ReservationsContent() {
     return <Navigate to={isStaff ? '/dashboard' : '/'} replace />
   }
 
+  const colorSchemeClass = t.isDark ? '[color-scheme:dark]' : '[color-scheme:light]'
+
   return (
-    <main className="min-h-screen bg-[#080808] px-4 py-16 text-white sm:px-6">
+    <main className={`min-h-screen px-4 py-16 sm:px-6 ${t.pageBg}`}>
       <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[.9fr_1.1fr] lg:items-start">
         <section>
-          <p className="text-xs font-bold uppercase tracking-[3px] text-[#D4A63A]">A table is waiting</p>
-          <h1 className="mt-4 font-serif text-4xl font-bold sm:text-5xl">Reserve Your <span className="text-[#D4A63A]">Table</span></h1>
-          <p className="mt-5 max-w-lg leading-8 text-neutral-400">Send a request and track it here. Staff confirm each reservation.</p>
-          <div className="mt-8 space-y-4 text-sm text-neutral-300">
-            <p className="flex items-center gap-3"><CalendarDays className="text-[#D4A63A]" /> Pick a date within the next 120 days</p>
-            <p className="flex items-center gap-3"><Clock3 className="text-[#D4A63A]" /> Choose a convenient time</p>
-            <p className="flex items-center gap-3"><Users className="text-[#D4A63A]" /> Tell us how many guests to expect</p>
+          <p className={`text-xs font-bold uppercase tracking-[3px] ${t.accentText}`}>A table is waiting</p>
+          <h1 className="mt-4 font-serif text-4xl font-bold sm:text-5xl">
+            Reserve Your <span className={t.accentText}>Table</span>
+          </h1>
+          <p className={`mt-5 max-w-lg leading-8 ${t.textMuted}`}>
+            Send a request and track it here. Staff confirm each reservation.
+          </p>
+          <div className={`mt-8 space-y-4 text-sm ${t.textSecondary}`}>
+            <p className="flex items-center gap-3"><CalendarDays className={t.accentText} /> Pick a date within the next 120 days</p>
+            <p className="flex items-center gap-3"><Clock3 className={t.accentText} /> Choose a convenient time</p>
+            <p className="flex items-center gap-3"><Users className={t.accentText} /> Tell us how many guests to expect</p>
           </div>
 
-          <h2 className="mt-12 font-serif text-2xl font-bold">My <span className="text-[#D4A63A]">reservations</span></h2>
-          {mine.length === 0 ? <p className="mt-4 text-sm text-neutral-500">No reservations yet.</p> : (
+          <h2 className="mt-12 font-serif text-2xl font-bold">
+            My <span className={t.accentText}>reservations</span>
+          </h2>
+          {visibleReservations.length === 0 ? (
+            <p className={`mt-4 text-sm ${t.textSubtle}`}>
+              {selectedBranch ? `No reservations yet at ${selectedBranch.name}.` : 'No reservations yet.'}
+            </p>
+          ) : (
             <ul className="mt-4 space-y-3">
-              {mine.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#111010] p-4 text-sm">
+              {visibleReservations.map((r) => (
+                <li key={r.id} className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm ${t.card}`}>
                   <div>
-                    <p className="font-semibold text-white">
+                    <p className={`font-semibold ${t.textPrimary}`}>
                       {new Date(r.startsAt).toLocaleString()} · {r.partySize} guests
                     </p>
+                    {branchNameById[r.branchId] && (
+                      <p className={`mt-0.5 text-xs ${t.textMuted}`}>{branchNameById[r.branchId]}</p>
+                    )}
                     {r.tableLabel ? (
-                      <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#D4A63A]/40 bg-[#D4A63A]/10 px-2.5 py-0.5 text-xs font-semibold text-[#E0B246]">
-                        🍽️ Table: {r.tableLabel}
+                      <span className={`mt-1 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${t.badgePill}`}>
+                        Table: {r.tableLabel}
                       </span>
                     ) : (
-                      <span className="mt-1 inline-flex items-center text-xs text-neutral-400">
+                      <span className={`mt-1 inline-flex items-center text-xs ${t.textMuted}`}>
                         Table: Auto-allocated on arrival
                       </span>
                     )}
                   </div>
                   <span className="flex items-center gap-3">
-                    <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-bold text-[#D4A63A]">
+                    <span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${t.badgePill}`}>
                       {STATUS_LABEL[r.status] || r.status}
                     </span>
                     {(r.status === 'REQUESTED' || r.status === 'CONFIRMED') && (
-                      <button onClick={() => cancel(r.id)} className="rounded border border-red-500/30 bg-red-500/10 px-2 py-1 text-xs font-medium text-red-300 hover:bg-red-500/20">
+                      <button
+                        onClick={() => cancel(r.id)}
+                        className="rounded border border-red-500/30 bg-red-500/10 px-2 py-1 text-xs font-medium text-red-500 hover:bg-red-500/20"
+                      >
                         Cancel
                       </button>
                     )}
@@ -165,56 +218,118 @@ function ReservationsContent() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-[#D4A63A]/20 bg-[#111010] p-6 sm:p-9">
+        <section className={`rounded-2xl border p-6 sm:p-9 ${t.panel}`}>
           {saved ? (
             <div className="py-10 text-center">
-              <CheckCircle2 size={48} className="mx-auto text-[#D4A63A]" />
+              <CheckCircle2 size={48} className={`mx-auto ${t.accentText}`} />
               <h2 className="mt-5 font-serif text-2xl font-bold">Request received</h2>
-              <p className="mt-3 text-sm leading-6 text-neutral-400">Reference <strong className="text-white">{saved.id.slice(0, 8).toUpperCase()}</strong> · Status {STATUS_LABEL[saved.status] || saved.status}</p>
+              <p className={`mt-3 text-sm leading-6 ${t.textMuted}`}>
+                Reference <strong className={t.textPrimary}>{saved.id.slice(0, 8).toUpperCase()}</strong> · Status{' '}
+                {STATUS_LABEL[saved.status] || saved.status}
+              </p>
               {saved.tableLabel && (
-                <p className="mt-2 text-xs font-semibold text-[#E0B246]">
+                <p className={`mt-2 text-xs font-semibold ${t.accentText}`}>
                   Reserved Dining Table: {saved.tableLabel}
                 </p>
               )}
-              <button onClick={() => setSaved(null)} className="mt-7 rounded-lg bg-[#D4A63A] px-5 py-3 font-bold text-black">Make another request</button>
+              <button onClick={() => setSaved(null)} className={`mt-7 px-5 py-3 ${t.buttonPrimary}`}>
+                Make another request
+              </button>
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-5">
               <h2 className="font-serif text-2xl font-bold">Reservation details</h2>
-              {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
-              <label className="block text-sm text-neutral-300">Branch
-                <select required name="branchId" value={form.branchId} onChange={handleBranchChange} className={field + ' mt-2'}>
-                  <option value="">Choose a branch</option>
-                  {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </select>
-              </label>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="text-sm text-neutral-300">Date<input required type="date" name="date" min={new Date().toISOString().slice(0, 10)} value={form.date} onChange={change} className={field + ' mt-2 [color-scheme:dark]'} /></label>
-                <label className="text-sm text-neutral-300">Time<input required type="time" name="time" value={form.time} onChange={change} className={field + ' mt-2 [color-scheme:dark]'} /></label>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="text-sm text-neutral-300">Guests
-                  <select name="guests" value={form.guests} onChange={change} className={field + ' mt-2'}>
-                    {Array.from({ length: 20 }, (_, i) => String(i + 1)).map((n) => <option key={n}>{n}</option>)}
+              {(branchError || error) && (
+                <p role="alert" className={`rounded-lg border p-3 text-sm ${t.noticeError}`}>
+                  {branchError || error}
+                </p>
+              )}
+
+              {hasMultipleBranches ? (
+                <label className={`block text-sm ${t.textSecondary}`}>
+                  Physical Shop
+                  <select
+                    required
+                    name="branchId"
+                    value={branchId}
+                    onChange={(e) => selectBranch(e.target.value)}
+                    className={`${t.fieldLg} mt-2 ${t.selectOption}`}
+                  >
+                    <option value="">Choose a branch</option>
+                    {accessibleBranches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
                   </select>
                 </label>
-                <label className="text-sm text-neutral-300">Preferred Table (Optional)
-                  <select name="tableId" value={form.tableId} onChange={change} className={field + ' mt-2'}>
+              ) : selectedBranch ? (
+                <div className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm ${t.badgePill}`}>
+                  <MapPin size={15} className="shrink-0" />
+                  <span>
+                    Booking at <strong>{selectedBranch.name}</strong>
+                  </span>
+                </div>
+              ) : null}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className={`text-sm ${t.textSecondary}`}>
+                  Date
+                  <input
+                    required
+                    type="date"
+                    name="date"
+                    min={new Date().toISOString().slice(0, 10)}
+                    value={form.date}
+                    onChange={change}
+                    className={`${t.fieldLg} mt-2 ${colorSchemeClass}`}
+                  />
+                </label>
+                <label className={`text-sm ${t.textSecondary}`}>
+                  Time
+                  <input
+                    required
+                    type="time"
+                    name="time"
+                    value={form.time}
+                    onChange={change}
+                    className={`${t.fieldLg} mt-2 ${colorSchemeClass}`}
+                  />
+                </label>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className={`text-sm ${t.textSecondary}`}>
+                  Guests
+                  <select name="guests" value={form.guests} onChange={change} className={`${t.fieldLg} mt-2 ${t.selectOption}`}>
+                    {Array.from({ length: 20 }, (_, i) => String(i + 1)).map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className={`text-sm ${t.textSecondary}`}>
+                  Preferred Table (Optional)
+                  <select name="tableId" value={form.tableId} onChange={change} className={`${t.fieldLg} mt-2 ${t.selectOption}`}>
                     <option value="">Any Available Table (Automatic)</option>
-                    {tables.map((t) => {
-                      const isConflict = Boolean(t.is_slot_reserved)
+                    {tables.map((tbl) => {
+                      const isConflict = Boolean(tbl.is_slot_reserved)
                       const isAvail = !isConflict
                       return (
-                        <option key={t.id} value={t.id} disabled={!isAvail}>
-                          {t.label} ({t.capacity} seats) · {isAvail ? '✓ Available' : `✕ Booked (${timeOf(t.slot_starts_at)} · 45m slot buffer)`}
+                        <option key={tbl.id} value={tbl.id} disabled={!isAvail}>
+                          {tbl.label} ({tbl.capacity} seats) ·{' '}
+                          {isAvail ? 'Available' : `Booked (${timeOf(tbl.slot_starts_at)} · 45m slot buffer)`}
                         </option>
                       )
                     })}
                   </select>
                 </label>
               </div>
-              <label className="block text-sm text-neutral-300">Special requests<textarea name="notes" rows={3} maxLength={500} value={form.notes} onChange={change} className={field + ' mt-2'} /></label>
-              <button disabled={busy} className="w-full rounded-xl bg-[#D4A63A] px-5 py-4 font-bold text-black transition hover:bg-[#E8BD57] disabled:opacity-50">{busy ? 'Sending…' : 'Request reservation'}</button>
+              <label className={`block text-sm ${t.textSecondary}`}>
+                Special requests
+                <textarea name="notes" rows={3} maxLength={500} value={form.notes} onChange={change} className={`${t.fieldLg} mt-2`} />
+              </label>
+              <button disabled={busy || !branchId} className={`w-full rounded-xl px-5 py-4 font-bold transition disabled:opacity-50 ${t.buttonPrimary}`}>
+                {busy ? 'Sending…' : 'Request reservation'}
+              </button>
             </form>
           )}
         </section>

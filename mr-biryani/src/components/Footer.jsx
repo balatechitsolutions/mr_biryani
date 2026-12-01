@@ -1,20 +1,8 @@
-
 import { Link } from 'react-router-dom'
-import {
-  siFacebook,
-  siInstagram,
-  siYoutube,
-} from 'simple-icons/icons'
-
+import { siFacebook, siInstagram, siYoutube } from 'simple-icons/icons'
+import { MapPin, Phone, Mail, Clock, ArrowRight } from 'lucide-react'
 import Brand from './Brand'
-
-import {
-  MapPin,
-  Phone,
-  Mail,
-  Clock,
-  ArrowRight,
-} from 'lucide-react'
+import BRAND from '../config/brand'
 
 const quickLinks = [
   { name: 'Home', path: '/' },
@@ -26,94 +14,68 @@ const quickLinks = [
   { name: 'Contact Us', path: '/contact' },
 ]
 
-const socialLinks = [
-  {
-    name: 'Instagram',
-    url: 'https://www.instagram.com/',
-    icon: siInstagram,
-  },
-  {
-    name: 'Facebook',
-    url: 'https://www.facebook.com/',
-    icon: siFacebook,
-  },
-  {
-    name: 'YouTube',
-    url: 'https://www.youtube.com/',
-    icon: siYoutube,
-  },
-]
+const SOCIAL_ICONS = {
+  Instagram: siInstagram,
+  Facebook: siFacebook,
+  YouTube: siYoutube,
+}
 
 function SocialIcon({ icon }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-5 w-5 fill-current"
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden="true">
       <path d={icon.path} />
     </svg>
   )
 }
 
 function Footer() {
-  return (
-    <footer className="border-t border-[#D4A63A]/30 bg-[#080808] text-neutral-300">
+  const t = BRAND.theme
 
+  return (
+    <footer className={t.footerBg}>
       {/* Decorative top border */}
-      <div className="h-1 w-full bg-gradient-to-r from-[#321010] via-[#D4A63A] to-[#321010]" />
+      <div className={`h-1 w-full ${t.footerBar}`} />
 
       {/* Main footer */}
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10 lg:px-8">
-
-        {/* Brand and description */}
         <div>
-          <Brand
-            to="/"
-            showText={true}
-            tone="dark"
-            className="origin-left"
-          />
+          <Brand to="/" showText={true} tone={BRAND.tone} className="origin-left" />
 
-          <p className="mt-6 max-w-xs text-sm leading-7 text-neutral-400">
-            Experience the authentic taste of Andhra and Hyderabadi cuisine.
-            Fresh ingredients, aromatic spices and unforgettable biryani.
+          <p className={`mt-6 max-w-xs text-sm leading-7 ${t.textMuted}`}>
+            {BRAND.description}
           </p>
 
-          {/* Social media */}
           <div className="mt-7 flex gap-3">
-            {socialLinks.map((social) => (
-              <a
-                key={social.name}
-                href={social.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={social.name}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-[#111010] text-neutral-300 transition-all duration-300 hover:-translate-y-1 hover:border-[#D4A63A] hover:bg-[#D4A63A] hover:text-black"
-              >
-                <SocialIcon icon={social.icon} />
-              </a>
-            ))}
+            {BRAND.socials.map((social) => {
+              const icon = SOCIAL_ICONS[social.name]
+              if (!icon) return null
+              return (
+                <a
+                  key={social.name}
+                  href={social.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={social.name}
+                  className={`flex h-10 w-10 items-center justify-center rounded-full transition-all duration-300 hover:-translate-y-1 ${t.footerSocial}`}
+                >
+                  <SocialIcon icon={icon} />
+                </a>
+              )
+            })}
           </div>
         </div>
 
         {/* Quick links */}
         <div>
-          <h3 className="mb-7 font-serif text-xl font-bold text-white">
-            Quick Links
-          </h3>
-
+          <h3 className={`mb-7 font-serif text-xl font-bold ${t.textPrimary}`}>Quick Links</h3>
           <ul className="space-y-4">
             {quickLinks.map((link) => (
               <li key={link.path}>
                 <Link
                   to={link.path}
-                  className="group flex items-center gap-2 text-sm text-neutral-400 transition duration-300 hover:translate-x-1 hover:text-[#D4A63A]"
+                  className={`group flex items-center gap-2 text-sm transition duration-300 hover:translate-x-1 ${t.textMuted} ${t.accentHover}`}
                 >
-                  <ArrowRight
-                    size={14}
-                    className="text-[#D4A63A] transition-transform group-hover:translate-x-1"
-                  />
+                  <ArrowRight size={14} className={`${t.accentText} transition-transform group-hover:translate-x-1`} />
                   {link.name}
                 </Link>
               </li>
@@ -123,110 +85,55 @@ function Footer() {
 
         {/* Contact information */}
         <div>
-          <h3 className="mb-7 font-serif text-xl font-bold text-white">
-            Contact Us
-          </h3>
-
+          <h3 className={`mb-7 font-serif text-xl font-bold ${t.textPrimary}`}>Contact Us</h3>
           <ul className="space-y-5 text-sm">
             <li className="flex items-start gap-3">
-              <MapPin
-                className="mt-1 shrink-0 text-[#D4A63A]"
-                size={19}
-              />
-              <span className="leading-6 text-neutral-400">
-                BTM 1st Stage / Madiwala,
-                Bengaluru, Karnataka, India.
-              </span>
+              <MapPin className={`mt-1 shrink-0 ${t.accentText}`} size={19} />
+              <span className={`leading-6 ${t.textMuted}`}>{BRAND.contact.address}</span>
             </li>
-
             <li className="flex items-center gap-3">
-              <Phone
-                className="shrink-0 text-[#D4A63A]"
-                size={18}
-              />
-              <span className="text-neutral-400">
-                +91 88848 66644
-              </span>
+              <Phone className={`shrink-0 ${t.accentText}`} size={18} />
+              <span className={t.textMuted}>{BRAND.contact.phoneDisplay}</span>
             </li>
-
             <li className="flex items-center gap-3">
-              <Mail
-                className="shrink-0 text-[#D4A63A]"
-                size={18}
-              />
-              <span className="text-neutral-400">
-                Email details coming soon
-              </span>
+              <Mail className={`shrink-0 ${t.accentText}`} size={18} />
+              <span className={t.textMuted}>{BRAND.contact.email}</span>
             </li>
           </ul>
         </div>
 
         {/* Opening hours */}
         <div>
-          <h3 className="mb-7 font-serif text-xl font-bold text-white">
-            Opening Hours
-          </h3>
-
+          <h3 className={`mb-7 font-serif text-xl font-bold ${t.textPrimary}`}>Opening Hours</h3>
           <div className="flex items-start gap-3">
-            <Clock
-              className="mt-1 shrink-0 text-[#D4A63A]"
-              size={20}
-            />
-
+            <Clock className={`mt-1 shrink-0 ${t.accentText}`} size={20} />
             <div>
-              <p className="text-sm font-semibold text-white">
-                Restaurant Hours
-              </p>
-
-              <p className="mt-2 text-sm leading-7 text-neutral-400">
-                BTM Layout: 12:30 PM – 11:00 PM. All branch timings are on the Branches page.
-              </p>
+              <p className={`text-sm font-semibold ${t.textPrimary}`}>Restaurant Hours</p>
+              <p className={`mt-2 text-sm leading-7 ${t.textMuted}`}>{BRAND.contact.hoursSummary}</p>
             </div>
           </div>
 
           <Link
             to="/order"
-            className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-[#D4A63A] transition-all duration-300 hover:gap-4 hover:text-[#E8BD57]"
+            className={`mt-7 inline-flex items-center gap-2 text-sm font-bold transition-all duration-300 hover:gap-4 ${t.accentText} ${t.accentHover}`}
           >
-            Order Your Biryani
+            {BRAND.orderCtaText}
             <ArrowRight size={17} />
           </Link>
         </div>
       </div>
 
       {/* Copyright section */}
-      <div className="border-t border-white/10 bg-[#0D0B0B]">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-5 py-6 text-center text-xs text-neutral-500 sm:flex-row sm:text-left lg:px-8">
-
-          <p>
-            © {new Date().getFullYear()} Mr. BIRIYANI. All Rights Reserved.
-          </p>
-
+      <div className={t.footerCopyrightBg}>
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-5 py-6 text-center text-xs sm:flex-row sm:text-left lg:px-8">
+          <p>© {new Date().getFullYear()} {BRAND.copyrightName}. All Rights Reserved.</p>
           <div className="flex flex-wrap justify-center gap-5">
-            <Link
-              to="/login"
-              className="transition hover:text-[#D4A63A]"
-            >
-              Login
-            </Link>
-
-            <Link
-              to="/register"
-              className="transition hover:text-[#D4A63A]"
-            >
-              Register
-            </Link>
-
-            <Link
-              to="/contact"
-              className="transition hover:text-[#D4A63A]"
-            >
-              Support
-            </Link>
+            <Link to="/login" className={`transition ${t.accentHover}`}>Login</Link>
+            <Link to="/register" className={`transition ${t.accentHover}`}>Register</Link>
+            <Link to="/contact" className={`transition ${t.accentHover}`}>Support</Link>
           </div>
         </div>
       </div>
-
     </footer>
   )
 }

@@ -1,23 +1,22 @@
 import { Link } from 'react-router-dom'
 import { LogoBadge, BrandLogo } from './Logo'
+import BRAND from '../config/brand'
 
-/* Save as src/components/Brand.jsx
-   Clickable logo for the Navbar and Footer using the pure SVG points.
-*/
+/* Clickable logo for the Navbar, Sidebar, and Footer. */
 
 function Brand({
   to = '/',
   onClick,
   compact = false,
   showText = true,
-  tone = 'dark',
+  tone = BRAND.tone,
   className = '',
 }) {
   return (
     <Link
       to={to}
       onClick={onClick}
-      aria-label="Mr.Biriyani home"
+      aria-label={`${BRAND.shortName} home`}
       className={`group inline-flex min-w-0 items-center transition-transform duration-300 hover:scale-[1.03] ${className}`}
     >
       {showText ? (

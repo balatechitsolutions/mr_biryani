@@ -1,24 +1,26 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
-import { 
-  Home, 
-  UtensilsCrossed, 
-  ShoppingBag, 
-  CalendarDays, 
-  UserRound, 
-  ClipboardList, 
-  Star, 
-  LayoutDashboard, 
-  ShieldAlert, 
-  MapPin, 
-  Info, 
-  PhoneCall, 
-  LogOut, 
-  Menu as MenuIcon, 
+import {
+  Home,
+  UtensilsCrossed,
+  ShoppingBag,
+  CalendarDays,
+  UserRound,
+  ClipboardList,
+  Star,
+  LayoutDashboard,
+  ShieldAlert,
+  MapPin,
+  Info,
+  PhoneCall,
+  LogOut,
+  Menu as MenuIcon,
   X,
-  ChevronRight
+  ChevronRight,
 } from 'lucide-react'
 import Brand from './Brand'
+import BranchSelector from './BranchSelector'
+import BRAND from '../config/brand'
 import { useAuth } from '../auth/AuthContext'
 import { getCart } from '../utils/cart'
 
@@ -28,14 +30,13 @@ export default function Sidebar() {
   const { user, roles, isStaff, hasPermission, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const t = BRAND.theme
 
-  // Close mobile drawer on route change
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMobileOpen(false)
   }, [location.pathname])
 
-  // Sync cart counter
   useEffect(() => {
     const updateCount = () => {
       setCartCount(getCart().reduce((n, x) => n + x.quantity, 0))
@@ -67,31 +68,33 @@ export default function Sidebar() {
   const canOrder = hasPermission('orders.create_own') || hasPermission('orders.create')
   const canViewOrders = (hasPermission('orders.read_own') || hasPermission('orders.read')) && canOrder
 
-  const navSectionClass = 'text-[11px] font-bold uppercase tracking-[1.5px] text-neutral-400 px-3 mb-2'
+  const navSectionClass = `text-[11px] font-bold uppercase tracking-[1.5px] px-3 mb-2 ${t.textMuted}`
   const navItemClass = ({ isActive }) =>
     `flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
-      isActive
-        ? 'bg-[#D4A63A] text-black shadow-md shadow-[#D4A63A]/20 font-bold'
-        : 'text-neutral-300 hover:text-white hover:bg-white/5'
+      isActive ? t.navActive : t.navIdle
     }`
 
   const navContent = (
     <div className="flex flex-col h-full">
       {/* Brand & Tagline */}
-      <div className="p-5 border-b border-white/10 flex items-center justify-between">
-        <Brand to="/" compact showText tone="dark" />
-        <button 
+      <div className={`p-5 border-b flex items-center justify-between ${t.borderDivider}`}>
+        <Brand to="/" compact showText tone={BRAND.tone} />
+        <button
           onClick={() => setMobileOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10"
+          className={`lg:hidden p-1.5 rounded-lg ${t.textMuted} hover:${t.textPrimary}`}
           aria-label="Close menu"
         >
           <X size={20} />
         </button>
       </div>
 
+      {/* Active physical shop selector when multiple shops exist */}
+      <div className="px-4 pt-3 empty:hidden">
+        <BranchSelector className="w-full" />
+      </div>
+
       {/* Nav Links Sections */}
       <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-6">
-        {/* Main Section */}
         <div>
           <p className={navSectionClass}>Order & Dine</p>
           <nav className="space-y-1">
@@ -116,7 +119,7 @@ export default function Sidebar() {
                   <span>Cart / Order</span>
                 </span>
                 {cartCount > 0 && (
-                  <span className="rounded-full bg-black/80 px-2 py-0.5 text-xs font-bold text-[#D4A63A]">
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${t.cartCountBadge}`}>
                     {cartCount}
                   </span>
                 )}
@@ -134,7 +137,6 @@ export default function Sidebar() {
           </nav>
         </div>
 
-        {/* Account Section */}
         <div>
           <p className={navSectionClass}>My Account</p>
           <nav className="space-y-1">
@@ -165,7 +167,6 @@ export default function Sidebar() {
           </nav>
         </div>
 
-        {/* Staff & Management Section (If Staff) */}
         {(isStaff || hasPermission('roles.manage')) && (
           <div>
             <p className={navSectionClass}>Operations</p>
@@ -175,7 +176,7 @@ export default function Sidebar() {
                   <LayoutDashboard size={18} />
                   <span>Staff Dashboard</span>
                 </span>
-                <span className="rounded bg-[#D4A63A]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#D4A63A] uppercase">
+                <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${t.badgePill}`}>
                   Staff
                 </span>
               </NavLink>
@@ -192,7 +193,6 @@ export default function Sidebar() {
           </div>
         )}
 
-        {/* Info & Discover */}
         <div>
           <p className={navSectionClass}>Restaurant</p>
           <nav className="space-y-1">
@@ -220,16 +220,16 @@ export default function Sidebar() {
         </div>
       </div>
 
-      {/* User Card & Sign Out at Bottom */}
-      <div className="p-3.5 border-t border-white/10 bg-[#080808]/60">
-        <div className="flex items-center justify-between gap-2 rounded-xl p-2 bg-white/5 border border-white/5">
+      {/* User Card & Sign Out */}
+      <div className={`p-3.5 border-t ${t.borderDivider}`}>
+        <div className={`flex items-center justify-between gap-2 rounded-xl p-2 border ${t.borderDivider} ${t.surfaceBg}`}>
           <Link to="/profile" className="flex items-center gap-3 min-w-0 flex-1 hover:opacity-90">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D4A63A] text-black font-extrabold text-base shadow-inner">
+            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-extrabold text-base shadow-inner ${t.accentBg}`}>
               {userInitial}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-white truncate">{user?.fullName || 'User'}</p>
-              <p className="text-xs text-[#D4A63A] font-medium truncate flex items-center gap-1">
+              <p className={`text-sm font-bold truncate ${t.textPrimary}`}>{user?.fullName || 'User'}</p>
+              <p className={`text-xs font-medium truncate flex items-center gap-1 ${t.accentText}`}>
                 <span>{roleLabel}</span>
                 <ChevronRight size={12} className="opacity-60" />
               </p>
@@ -240,7 +240,7 @@ export default function Sidebar() {
             onClick={handleSignOut}
             title="Sign out"
             aria-label="Sign out"
-            className="p-2 text-neutral-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors shrink-0"
+            className={`p-2 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors shrink-0 ${t.textMuted}`}
           >
             <LogOut size={18} />
           </button>
@@ -251,33 +251,31 @@ export default function Sidebar() {
 
   return (
     <>
-      {/* 1. Desktop Fixed Sidebar */}
-      <aside className="hidden lg:flex fixed top-0 bottom-0 left-0 w-64 xl:w-72 flex-col bg-[#0d0c0b] border-r border-[#D4A63A]/20 z-40 shadow-2xl">
+      <aside className={`hidden lg:flex fixed top-0 bottom-0 left-0 w-64 xl:w-72 flex-col z-40 shadow-2xl ${t.sidebarBg}`}>
         {navContent}
       </aside>
 
-      {/* 2. Mobile Top Bar (Only visible on screens < lg) */}
-      <header className="lg:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-3 bg-[#0d0c0b]/95 backdrop-blur-xl border-b border-[#D4A63A]/20">
+      <header className={`lg:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-3 backdrop-blur-xl border-b ${t.sidebarBg} ${t.borderAccent}`}>
         <button
           onClick={() => setMobileOpen(true)}
-          className="p-2 rounded-xl border border-white/10 text-neutral-300 hover:text-[#D4A63A] hover:border-[#D4A63A]/40"
+          className={`p-2 rounded-xl border ${t.borderDivider} ${t.textSecondary}`}
           aria-label="Open navigation sidebar"
         >
           <MenuIcon size={22} />
         </button>
 
-        <Brand to="/" compact showText tone="dark" />
+        <Brand to="/" compact showText tone={BRAND.tone} />
 
         <div className="flex items-center gap-2">
           {canOrder && (
             <Link
               to="/order"
-              className="relative p-2 text-neutral-300 hover:text-[#D4A63A]"
+              className={`relative p-2 ${t.textSecondary}`}
               aria-label="Cart"
             >
               <ShoppingBag size={21} />
               {cartCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D4A63A] px-1 text-[10px] font-bold text-black">
+                <span className={`absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${t.accentBg}`}>
                   {cartCount}
                 </span>
               )}
@@ -286,7 +284,7 @@ export default function Sidebar() {
 
           <Link
             to="/profile"
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#D4A63A]/20 text-[#D4A63A] font-bold text-xs"
+            className={`flex h-8 w-8 items-center justify-center rounded-lg font-bold text-xs ${t.avatarBg}`}
             aria-label="Profile"
           >
             {userInitial}
@@ -294,17 +292,13 @@ export default function Sidebar() {
         </div>
       </header>
 
-      {/* 3. Mobile Slide-Over Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          {/* Backdrop */}
-          <div 
+          <div
             className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileOpen(false)}
           />
-
-          {/* Drawer content */}
-          <div className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-[#0d0c0b] border-r border-[#D4A63A]/30 shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-200">
+          <div className={`fixed inset-y-0 left-0 w-72 max-w-[85vw] shadow-2xl flex flex-col z-10 ${t.sidebarBg}`}>
             {navContent}
           </div>
         </div>

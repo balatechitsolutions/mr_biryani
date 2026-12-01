@@ -1,7 +1,11 @@
-// Thin client for the Mr. BIRIYANI API.
+import BRAND from '../config/brand'
+
+// Thin client for the restaurant platform API.
 // The access token lives in memory only. The refresh token is an HTTP-only cookie that JavaScript cannot read.
 
-export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8085'
+
+export const RESTAURANT_CODE = import.meta.env.VITE_RESTAURANT_CODE || BRAND.restaurantCode
 
 let accessToken = null
 let onSessionLost = () => {}
@@ -29,7 +33,13 @@ let refreshing = null
 // Exchanges the refresh cookie for a new access token. Concurrent callers share one request.
 export const refreshSession = () => {
   if (!refreshing) {
-    refreshing = fetch(`${API_BASE}/api/v1/auth/refresh`, { method: 'POST', credentials: 'include' })
+    refreshing = fetch(`${API_BASE}/api/v1/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'X-Restaurant-Code': RESTAURANT_CODE,
+      },
+    })
       .then(async (res) => {
         if (!res.ok) {
           accessToken = null
@@ -60,6 +70,7 @@ async function send(path, { method = 'GET', body, headers = {}, retried = false 
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...headers,
+      'X-Restaurant-Code': RESTAURANT_CODE,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })

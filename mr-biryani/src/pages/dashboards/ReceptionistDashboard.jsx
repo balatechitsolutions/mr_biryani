@@ -12,6 +12,7 @@ import {
   XCircle,
   RefreshCw,
 } from 'lucide-react'
+import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { floorApi, receptionApi } from '../../api/staff'
 import {
@@ -81,7 +82,7 @@ const TABLE_STATUS_CONFIG = {
 
 export default function ReceptionistDashboard() {
   const { hasPermission } = useAuth()
-  const { branchId, error: branchError } = useBranch()
+  const { branchId, error: branchError, reportBranchDenied } = useBranch()
 
   const [date, setDate] = useState(today())
   const [rows, setRows] = useState([])
@@ -99,16 +100,20 @@ export default function ReceptionistDashboard() {
   const load = useCallback(async () => {
     if (!branchId) return
     setLoading(true)
+    setError('')
     try {
       const [r, t] = await Promise.all([receptionApi.day(branchId, date), floorApi.tables(branchId)])
       setRows(r)
       setTables(t)
     } catch (err) {
+      if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
+        reportBranchDenied?.(branchId)
+      }
       setError(errorText(err, 'Could not load reservations.'))
     } finally {
       setLoading(false)
     }
-  }, [branchId, date])
+  }, [branchId, date, reportBranchDenied])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

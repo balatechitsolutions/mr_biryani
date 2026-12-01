@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus, Search, X, Utensils, RefreshCw, CheckCircle2 } from 'lucide-react'
+import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { floorApi, ordersApi } from '../../api/staff'
 import {
@@ -15,7 +16,7 @@ import { Message, Shell, Kpis, Section, Empty, Pagination, CreateOrderModal } fr
 
 export default function WaiterDashboard() {
   const { user, hasPermission } = useAuth()
-  const { branchId, error: branchError } = useBranch()
+  const { branchId, error: branchError, reportBranchDenied } = useBranch()
 
   const [tables, setTables] = useState([])
   const [orders, setOrders] = useState([])
@@ -34,14 +35,18 @@ export default function WaiterDashboard() {
 
   const load = useCallback(async () => {
     if (!branchId) return
+    setError('')
     try {
       const [t, o] = await Promise.all([floorApi.tables(branchId), ordersApi.list(branchId)])
       setTables(Array.isArray(t) ? t : [])
       setOrders(Array.isArray(o) ? o : [])
     } catch (err) {
+      if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
+        reportBranchDenied?.(branchId)
+      }
       setError(errorText(err, 'Could not load your dashboard.'))
     }
-  }, [branchId])
+  }, [branchId, reportBranchDenied])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

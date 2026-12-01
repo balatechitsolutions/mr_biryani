@@ -5,6 +5,7 @@ import Footer from './components/Footer'
 import ScrollToTop from './components/ScrollToTop'
 import ProtectedRoute from './components/ProtectedRoute'
 import { useAuth } from './auth/AuthContext'
+import BRAND from './config/brand'
 import Home from './pages/Home'
 import Gallery from './pages/Gallery'
 import Order from './pages/Order'
@@ -20,14 +21,15 @@ import Dashboard from './pages/Dashboard'
 import Admin from './pages/Admin'
 
 function NotFound() {
+  const t = BRAND.theme
   return (
-    <main className="flex min-h-[70vh] items-center justify-center bg-[#080808] px-5 py-24 text-center">
+    <main className={`flex min-h-[70vh] items-center justify-center px-5 py-24 text-center ${t.pageBg}`}>
       <div className="max-w-xl">
-        <p className="mb-5 text-sm font-bold uppercase tracking-[5px] text-[#D4A63A]">MR. BIRIYANI</p>
-        <h1 className="font-serif text-8xl font-bold text-[#D4A63A]">404</h1>
+        <p className={`mb-5 text-sm font-bold uppercase tracking-[5px] ${t.accentText}`}>{BRAND.name}</p>
+        <h1 className={`font-serif text-8xl font-bold ${t.accentText}`}>404</h1>
         <h2 className="mt-5 text-3xl font-bold">Page Not Found</h2>
-        <p className="mt-4 text-neutral-400">The page you are looking for may have been moved or does not exist.</p>
-        <Link to="/" className="mt-9 inline-flex rounded-full bg-[#D4A63A] px-8 py-3.5 font-bold text-black">
+        <p className={`mt-4 ${t.textMuted}`}>The page you are looking for may have been moved or does not exist.</p>
+        <Link to="/" className={`mt-9 inline-flex rounded-full px-8 py-3.5 font-bold ${t.accentBg}`}>
           Back to Home
         </Link>
       </div>
@@ -42,7 +44,11 @@ function App() {
   const authPage = ['/login', '/register'].includes(location.pathname)
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#080808] text-white">
+    <div
+      data-theme={BRAND.theme.isDark ? 'dark' : 'light'}
+      data-restaurant={BRAND.restaurantCode}
+      className={`flex min-h-screen flex-col ${BRAND.theme.pageBg}`}
+    >
       <ScrollToTop />
       
       {!authPage && (

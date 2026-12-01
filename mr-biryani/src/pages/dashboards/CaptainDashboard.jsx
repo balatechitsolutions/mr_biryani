@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus, Search, X, Utensils, CheckCircle2 } from 'lucide-react'
+import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { floorApi, ordersApi, receptionApi } from '../../api/staff'
 import {
@@ -19,7 +20,7 @@ import { Message, Shell, Kpis, Section, Empty, Pagination, CreateOrderModal } fr
 // Captain: watches the floor, keeps orders moving to the kitchen and serving, and seats today's guests.
 export default function CaptainDashboard() {
   const { hasPermission } = useAuth()
-  const { branchId, error: branchError } = useBranch()
+  const { branchId, error: branchError, reportBranchDenied } = useBranch()
   const [tables, setTables] = useState([])
   const [orders, setOrders] = useState([])
   const [reservations, setReservations] = useState([])
@@ -41,6 +42,7 @@ export default function CaptainDashboard() {
 
   const load = useCallback(async () => {
     if (!branchId) return
+    setError('')
     try {
       const [t, o, r, w] = await Promise.all([
         floorApi.tables(branchId),
@@ -53,9 +55,12 @@ export default function CaptainDashboard() {
       setReservations(Array.isArray(r) ? r : [])
       setWaiters(Array.isArray(w) ? w : [])
     } catch (err) {
+      if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
+        reportBranchDenied?.(branchId)
+      }
       setError(errorText(err, 'Could not load the floor.'))
     }
-  }, [branchId, canAssign])
+  }, [branchId, canAssign, reportBranchDenied])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

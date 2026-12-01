@@ -21,6 +21,7 @@ import {
   Trash2,
   Check,
 } from 'lucide-react'
+import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { ordersApi, floorApi, menuApi } from '../../api/staff'
 import {
@@ -44,7 +45,7 @@ const PAYMENT_METHODS = [
 
 export default function CashierDashboard() {
   const { hasPermission } = useAuth()
-  const { branchId, error: branchError } = useBranch()
+  const { branchId, error: branchError, reportBranchDenied } = useBranch()
 
   // Terminal Collections
   const [bills, setBills] = useState([])
@@ -87,10 +88,11 @@ export default function CashierDashboard() {
   const load = useCallback(async () => {
     if (!branchId) return
     setLoading(true)
+    setError('')
     try {
       const [allOrders, allBills, tableList, menuRes] = await Promise.all([
-        ordersApi.list(branchId).catch(() => []),
-        ordersApi.bills(branchId).catch(() => []),
+        ordersApi.list(branchId),
+        ordersApi.bills(branchId),
         hasPermission('tables.read') ? floorApi.tables(branchId).catch(() => []) : Promise.resolve([]),
         menuApi.list().catch(() => null),
       ])
@@ -107,11 +109,14 @@ export default function CashierDashboard() {
         setMenuCatalog(menuRes.data)
       }
     } catch (err) {
+      if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
+        reportBranchDenied?.(branchId)
+      }
       setError(errorText(err, 'Could not load cashier operations.'))
     } finally {
       setLoading(false)
     }
-  }, [branchId, hasPermission])
+  }, [branchId, hasPermission, reportBranchDenied])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

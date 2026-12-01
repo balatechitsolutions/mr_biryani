@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import ProtectedRoute from '../components/ProtectedRoute'
 import { useAuth } from '../auth/AuthContext'
+import { useBranchContext } from '../context/BranchContext'
 import { api, ApiError } from '../api/client'
 import { addToCart } from '../utils/cart'
 
@@ -38,6 +39,7 @@ const STATUS_COLORS = {
 
 function ProfileContent() {
   const { user, roles, isStaff, logout, hasPermission } = useAuth()
+  const { branches, branchId, hasMultipleBranches } = useBranchContext()
   const navigate = useNavigate()
 
   const canReserve = hasPermission('reservations.manage_own') || hasPermission('reservations.create')
@@ -64,14 +66,23 @@ function ProfileContent() {
       else calls.push(Promise.resolve([]))
 
       const [orderList, resList] = await Promise.all(calls)
-      setOrders(Array.isArray(orderList) ? orderList : [])
-      setReservations(Array.isArray(resList) ? resList : [])
+      const restaurantBranchIds = new Set(branches.map((b) => b.id))
+      const rawOrders = Array.isArray(orderList) ? orderList : []
+      const rawRes = Array.isArray(resList) ? resList : []
+      const ownOrders = restaurantBranchIds.size > 0
+        ? rawOrders.filter((o) => restaurantBranchIds.has(o.branchId))
+        : rawOrders
+      const ownRes = restaurantBranchIds.size > 0
+        ? rawRes.filter((r) => restaurantBranchIds.has(r.branchId))
+        : rawRes
+      setOrders(hasMultipleBranches && branchId ? ownOrders.filter((o) => o.branchId === branchId) : ownOrders)
+      setReservations(hasMultipleBranches && branchId ? ownRes.filter((r) => r.branchId === branchId) : ownRes)
     } catch {
       setError('Could not load some account data. Pull to refresh.')
     } finally {
       setLoading(false)
     }
-  }, [canViewOrders, canReserve])
+  }, [canViewOrders, canReserve, branches, branchId, hasMultipleBranches])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -112,14 +123,15 @@ function ProfileContent() {
 
   const handleReorder = (order) => {
     if (!order.items?.length) return
+    const targetBranch = order.branchId || branchId
     order.items.forEach((item) => {
       addToCart({
         id: item.menuItemId,
         name: item.name,
         price: Number(item.lineSubtotal) / Number(item.quantity),
-      })
+      }, targetBranch)
     })
-    navigate('/order')
+    navigate(targetBranch ? `/order?branchId=${targetBranch}` : '/order')
   }
 
   const userInitial = (user?.fullName || 'U').charAt(0).toUpperCase()

@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import BRAND from '../../config/brand'
+import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import { floorApi, managerApi, feedbackApi } from '../../api/staff'
 import {
-  useBranch, card, button, ghost, money, daysAgo, today, errorText } from './shared'
+  useBranch, card, button, ghost, field, money, daysAgo, today, errorText } from './shared'
 import { Message, Shell, Kpis, Section, Empty } from './ui'
 
 // Admin: people, roles, approvals, website content and the business summary.
 export default function AdminDashboard() {
   const { hasPermission } = useAuth()
-  const { branchId, error: branchError } = useBranch()
+  const { branchId, selectedBranch, error: branchError, reportBranchDenied } = useBranch()
+  const t = BRAND.theme
   const [data, setData] = useState({ staff: [], tables: [], expenses: [], reviews: [], enquiries: [], sales: null })
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -19,6 +22,7 @@ export default function AdminDashboard() {
 
   const load = useCallback(async () => {
     if (!branchId) return
+    setError('')
     try {
       const [staff, tables, expenses, reviews, enquiries, sales] = await Promise.all([
         floorApi.staff(branchId),
@@ -30,9 +34,12 @@ export default function AdminDashboard() {
       ])
       setData({ staff, tables, expenses, reviews, enquiries, sales })
     } catch (err) {
+      if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
+        reportBranchDenied?.(branchId)
+      }
       setError(errorText(err, 'Could not load the dashboard.'))
     }
-  }, [branchId])
+  }, [branchId, reportBranchDenied])
   
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -82,7 +89,7 @@ const submitStaff = async (e) => {
   }, [hasPermission, data.staff.length, data.tables.length, data.sales, data.reviews.length])
 
   return (
-    <Shell eyebrow="Administrator" title="Admin dashboard" links={links}>
+    <Shell eyebrow={selectedBranch ? `Administrator · ${selectedBranch.name}` : 'Administrator'} title="Admin dashboard" links={links}>
       <Message text={branchError || error} />
       <Message text={notice} tone="ok" />
       {kpiItems.length > 0 && <Kpis items={kpiItems} />}
@@ -101,18 +108,18 @@ const submitStaff = async (e) => {
             {showStaffForm && (
               <form onSubmit={submitStaff} className={`${card} mb-6 space-y-4`}>
                 <p className="font-bold">New Staff Member</p>
-                <input required placeholder="Full Name" className="w-full p-2 bg-transparent border border-neutral-700 rounded" 
+                <input required placeholder="Full Name" className={field}
                   value={staffForm.fullName} onChange={e => setStaffForm({...staffForm, fullName: e.target.value})} />
-                <input required type="email" placeholder="Email Address" className="w-full p-2 bg-transparent border border-neutral-700 rounded" 
+                <input required type="email" placeholder="Email Address" className={field}
                   value={staffForm.email} onChange={e => setStaffForm({...staffForm, email: e.target.value})} />
                 
                 {/* NEW PHONE FIELD */}
-                <input required type="tel" placeholder="Mobile Number" className="w-full p-2 bg-transparent border border-neutral-700 rounded" 
+                <input required type="tel" placeholder="Mobile Number" className={field}
                   value={staffForm.phone} onChange={e => setStaffForm({...staffForm, phone: e.target.value})} />
 
-                <input required minLength="10" placeholder="Password (min 10 characters)" className="w-full p-2 bg-transparent border border-neutral-700 rounded" 
+                <input required minLength="10" placeholder="Password (min 10 characters)" className={field}
                   value={staffForm.password} onChange={e => setStaffForm({...staffForm, password: e.target.value})} />
-                  <select className="w-full p-2 bg-transparent border border-neutral-700 rounded [&>option]:bg-neutral-900" 
+                  <select className={`${field} ${t.selectOption}`}
                     value={staffForm.role} onChange={e => setStaffForm({...staffForm, role: e.target.value})}>
                     <option value="ADMIN">Admin</option>
                     <option value="MANAGER">Manager</option>
@@ -128,7 +135,7 @@ const submitStaff = async (e) => {
               </form>
             )}
 
-            {Object.entries(byRole).map(([role, n]) => <div key={role} className={`${card} flex justify-between`}><span>{role}</span><span className="text-[#D4A63A]">{n}</span></div>)}
+            {Object.entries(byRole).map(([role, n]) => <div key={role} className={`${card} flex justify-between`}><span>{role}</span><span className={t.accentText}>{n}</span></div>)}
             {data.staff.length === 0 && !showStaffForm ? <Empty>No staff yet. Add them from the Manager dashboard or the Admin page.</Empty> : null}
           </Section>
         )}
@@ -138,7 +145,7 @@ const submitStaff = async (e) => {
             {pendingExpenses.map((e) => (
               <div key={e.id} className={`${card} space-y-2`}>
                 <p>{e.category} · ₹{money(e.amount)}</p>
-                <p className="text-sm text-neutral-400">{e.description}</p>
+                <p className={`text-sm ${t.textMuted}`}>{e.description}</p>
                 {hasPermission('expenses.approve') ? (
                   <div className="flex gap-2">
                     <button className={button} onClick={() => act(() => managerApi.decideExpense(branchId, e.id, true), 'Expense approved.')}>Approve</button>
@@ -156,7 +163,7 @@ const submitStaff = async (e) => {
             {data.reviews.map((r) => (
               <div key={r.id} className={`${card} space-y-2`}>
                 <p className="font-bold">{r.name} · {r.rating}★ · {r.category}</p>
-                <p className="text-sm text-neutral-300">{r.comment}</p>
+                <p className={`text-sm ${t.textSecondary}`}>{r.comment}</p>
                 {hasPermission('feedback.moderate') ? (
                   <div className="flex gap-2">
                     <button className={button} onClick={() => act(() => feedbackApi.decideReview(r.id, true), 'Review published.')}>Publish</button>
@@ -174,7 +181,7 @@ const submitStaff = async (e) => {
             {data.enquiries.slice(0, 6).map((e) => (
               <div key={e.id} className={card}>
                 <p className="font-bold">{e.name} · {e.email}</p>
-                <p className="text-sm text-neutral-300">{e.message}</p>
+                <p className={`text-sm ${t.textSecondary}`}>{e.message}</p>
               </div>
             ))}
             {data.enquiries.length === 0 ? <Empty>No enquiries yet.</Empty> : null}
@@ -187,7 +194,7 @@ const submitStaff = async (e) => {
               <p>Paid bills: {data.sales.bills}</p>
               <p>Gross: ₹{money(data.sales.gross)}</p>
               <p>Refunds: ₹{money(data.sales.refunds)}</p>
-              <p className="font-bold text-[#D4A63A]">Net: ₹{money(data.sales.net)}</p>
+              <p className={`font-bold ${t.accentText}`}>Net: ₹{money(data.sales.net)}</p>
             </div>
           </Section>
         )}

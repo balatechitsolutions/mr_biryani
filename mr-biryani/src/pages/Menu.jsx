@@ -4,6 +4,7 @@ import { ArrowRight, ShoppingBag, Check, ArrowLeft } from 'lucide-react'
 import { addToCart, getCart } from '../utils/cart'
 import { api } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { useBranchContext } from '../context/BranchContext'
 import { MotionStyles, Reveal, SafeImg } from '../components/Motion'
 import { DEFAULT_MENU } from '../data/menuData'
 
@@ -27,7 +28,9 @@ function Menu() {
   
   const [searchParams] = useSearchParams()
   const tableId = searchParams.get('tableId')
-  const branchId = searchParams.get('branchId')
+  const urlBranchId = searchParams.get('branchId')
+  const { branchId: activeBranchId } = useBranchContext()
+  const branchId = urlBranchId || activeBranchId
   const { hasPermission } = useAuth()
 
   useEffect(() => {
@@ -78,7 +81,7 @@ function Menu() {
   const getItemCartQty = (id) => cart.find((x) => x.id === id)?.quantity || 0
 
   const handleAddToCart = (item) => {
-    addToCart({ id: item.id, name: item.name, price: item.price })
+    addToCart({ id: item.id, name: item.name, price: item.price }, branchId)
     setRecentlyAddedId(item.id)
     setTimeout(() => {
       setRecentlyAddedId((curr) => (curr === item.id ? null : curr))

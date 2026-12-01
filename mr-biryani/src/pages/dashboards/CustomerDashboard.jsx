@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import BRAND from '../../config/brand'
 import { useAuth } from '../../auth/AuthContext'
+import { useBranchContext } from '../../context/BranchContext'
 import { api } from '../../api/client'
 import { card, button, ghost, money, errorText, shortId, timeOf } from './shared'
 import { Message, Shell, Kpis, Section, Empty } from './ui'
@@ -17,9 +19,11 @@ const ACTIONS = [
 // Customer: my orders, my reservations and quick actions.
 export default function CustomerDashboard() {
   const { user, hasPermission } = useAuth()
+  const { branches, branchId, hasMultipleBranches, selectedBranch } = useBranchContext()
   const [orders, setOrders] = useState([])
   const [reservations, setReservations] = useState([])
   const [error, setError] = useState('')
+  const t = BRAND.theme
 
   const canReserve = hasPermission('reservations.manage_own') || hasPermission('reservations.create')
 
@@ -28,35 +32,58 @@ export default function CustomerDashboard() {
     if (canReserve) promises.push(api.get('/api/v1/reservations/mine'))
     Promise.all(promises)
       .then(([o, r]) => {
-        setOrders(o || [])
-        if (r) setReservations(r)
+        setOrders(Array.isArray(o) ? o : [])
+        if (r) setReservations(Array.isArray(r) ? r : [])
       })
       .catch((err) => setError(errorText(err, 'Could not load your activity.')))
   }, [canReserve])
 
-  const active = orders.filter((o) => !['COMPLETED', 'CANCELLED'].includes(o.status))
+  const restaurantBranchIds = useMemo(() => new Set(branches.map((b) => b.id)), [branches])
+
+  const scopedOrders = useMemo(() => {
+    const ownRestaurant = restaurantBranchIds.size > 0
+      ? orders.filter((o) => restaurantBranchIds.has(o.branchId))
+      : orders
+    return hasMultipleBranches && branchId
+      ? ownRestaurant.filter((o) => o.branchId === branchId)
+      : ownRestaurant
+  }, [orders, restaurantBranchIds, hasMultipleBranches, branchId])
+
+  const scopedReservations = useMemo(() => {
+    const ownRestaurant = restaurantBranchIds.size > 0
+      ? reservations.filter((r) => restaurantBranchIds.has(r.branchId))
+      : reservations
+    return hasMultipleBranches && branchId
+      ? ownRestaurant.filter((r) => r.branchId === branchId)
+      : ownRestaurant
+  }, [reservations, restaurantBranchIds, hasMultipleBranches, branchId])
+
+  const active = scopedOrders.filter((o) => !['COMPLETED', 'CANCELLED'].includes(o.status))
 
   const kpis = [
     ['Active orders', active.length],
-    ['Orders placed', orders.length],
+    ['Orders placed', scopedOrders.length],
   ]
   if (canReserve) {
-    kpis.push(['Reservations', reservations.filter((r) => r.status !== 'CANCELLED').length])
+    kpis.push(['Reservations', scopedReservations.filter((r) => r.status !== 'CANCELLED').length])
   }
 
   const actions = ACTIONS.filter(([, to]) => to !== '/reservations' || canReserve)
 
   return (
-    <Shell eyebrow="Your account" title={`Welcome, ${user?.fullName ?? 'guest'}`}>
+    <Shell
+      eyebrow={selectedBranch ? `Your account · ${selectedBranch.name}` : 'Your account'}
+      title={`Welcome, ${user?.fullName ?? 'guest'}`}
+    >
       <Message text={error} />
       <Kpis items={kpis} />
 
       <Section title="Quick actions">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {actions.map(([label, to, hint]) => (
-            <Link key={to} to={to} className={`${card} block hover:border-[#D4A63A]`}>
-              <p className="font-bold text-[#D4A63A]">{label}</p>
-              <p className="mt-1 text-sm text-neutral-400">{hint}</p>
+            <Link key={to} to={to} className={`${card} block transition hover:border-current`}>
+              <p className={`font-bold ${t.accentText}`}>{label}</p>
+              <p className={`mt-1 text-sm ${t.textMuted}`}>{hint}</p>
             </Link>
           ))}
         </div>
@@ -64,25 +91,25 @@ export default function CustomerDashboard() {
 
       <div className={`grid gap-8 ${canReserve ? 'lg:grid-cols-2' : 'lg:grid-cols-1'}`}>
         <Section title="Recent orders">
-          {orders.slice(0, 5).map((o) => (
+          {scopedOrders.slice(0, 5).map((o) => (
             <div key={o.id} className={`${card} flex justify-between`}>
               <span>{shortId(o.id)} · ₹{money(o.total)}</span>
-              <span className="text-[#D4A63A]">{o.status}</span>
+              <span className={t.accentText}>{o.status}</span>
             </div>
           ))}
-          {orders.length === 0 ? <Empty>No orders yet.</Empty> : null}
+          {scopedOrders.length === 0 ? <Empty>No orders yet.</Empty> : null}
           <Link to="/orders" className={ghost}>All orders</Link>
         </Section>
 
         {canReserve && (
           <Section title="Upcoming reservations">
-            {reservations.slice(0, 5).map((r) => (
+            {scopedReservations.slice(0, 5).map((r) => (
               <div key={r.id} className={`${card} flex justify-between`}>
                 <span>{timeOf(r.startsAt)} · {r.partySize} guests</span>
-                <span className="text-[#D4A63A]">{r.status}</span>
+                <span className={t.accentText}>{r.status}</span>
               </div>
             ))}
-            {reservations.length === 0 ? <Empty>No reservations yet.</Empty> : null}
+            {scopedReservations.length === 0 ? <Empty>No reservations yet.</Empty> : null}
             <Link to="/reservations" className={button}>Reserve a table</Link>
           </Section>
         )}
