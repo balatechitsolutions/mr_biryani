@@ -16,15 +16,17 @@ public class BranchController {
     public record BranchView(UUID id, String code, String name) {}
 
     private final JdbcClient jdbc;
+    private final RestaurantContext restaurant;
 
-    public BranchController(JdbcClient jdbc) {
+    public BranchController(JdbcClient jdbc, RestaurantContext restaurant) {
         this.jdbc = jdbc;
+        this.restaurant = restaurant;
     }
 
     @GetMapping
     List<BranchView> activeBranches() {
-        return jdbc.sql("SELECT id, code, name FROM branches WHERE status = 'ACTIVE' ORDER BY code")
-                .query((rs, i) -> new BranchView(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name")))
+        return jdbc.sql("SELECT id, code, name FROM branches WHERE status = 'ACTIVE' AND restaurant_id = :restaurant ORDER BY code")
+                .param("restaurant", restaurant.id()).query((rs, i) -> new BranchView(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name")))
                 .list();
     }
 }

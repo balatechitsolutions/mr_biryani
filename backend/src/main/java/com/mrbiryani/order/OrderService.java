@@ -113,7 +113,7 @@ public class OrderService {
             return new PlaceResult(view(row), false);
         }
 
-        CalculatedOrder calculated = calculate(lines);
+        CalculatedOrder calculated = calculate(branchId, lines);
 
         UUID orderId = UUID.randomUUID();
 
@@ -224,7 +224,7 @@ public class OrderService {
             return new PlaceResult(view(row), false);
         }
 
-        CalculatedOrder calculated = calculate(lines);
+        CalculatedOrder calculated = calculate(branchId, lines);
 
         UUID orderId = UUID.randomUUID();
 
@@ -287,10 +287,10 @@ public class OrderService {
     }
 
     // Shared menu validation, price calculation and tax calculation.
-    private CalculatedOrder calculate(List<Line> lines) {
+    private CalculatedOrder calculate(UUID branchId, List<Line> lines) {
         Map<UUID, Item> catalogue = new HashMap<>();
 
-        for (Item item : menu.findItems(
+        for (Item item : menu.findItems(branchId,
                 lines.stream().map(Line::menuItemId).toList()
         )) {
             catalogue.put(item.id(), item);

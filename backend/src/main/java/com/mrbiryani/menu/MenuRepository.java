@@ -29,30 +29,32 @@ public class MenuRepository {
     }
 
     private final JdbcClient jdbc;
+    private final com.mrbiryani.authorization.RestaurantContext restaurant;
 
-    public MenuRepository(JdbcClient jdbc) {
+    public MenuRepository(JdbcClient jdbc, com.mrbiryani.authorization.RestaurantContext restaurant) {
         this.jdbc = jdbc;
+        this.restaurant = restaurant;
     }
 
     public List<Category> activeCategories() {
-        return jdbc.sql("SELECT id, name, sort_order FROM menu_categories WHERE active ORDER BY sort_order, name")
-                .query((rs, i) -> new Category(rs.getObject("id", UUID.class), rs.getString("name"), rs.getInt("sort_order")))
+        return jdbc.sql("SELECT id, name, sort_order FROM menu_categories WHERE active AND restaurant_id = :restaurant ORDER BY sort_order, name")
+                .param("restaurant", restaurant.id()).query((rs, i) -> new Category(rs.getObject("id", UUID.class), rs.getString("name"), rs.getInt("sort_order")))
                 .list();
     }
 
     public List<Item> allItems() {
-        return jdbc.sql("SELECT " + ITEM_COLS + " FROM menu_items ORDER BY name").query(MenuRepository::mapItem).list();
+        return jdbc.sql("SELECT " + ITEM_COLS + " FROM menu_items WHERE category_id IN (SELECT id FROM menu_categories WHERE restaurant_id = :restaurant) ORDER BY name").param("restaurant", restaurant.id()).query(MenuRepository::mapItem).list();
     }
 
     public boolean categoryExists(UUID id) {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM menu_categories WHERE id = :id)")
-                .param("id", id).query(Boolean.class).single();
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM menu_categories WHERE id = :id AND restaurant_id = :restaurant)")
+                .param("restaurant", restaurant.id()).param("id", id).query(Boolean.class).single();
     }
 
     public UUID insertCategory(String name, int sortOrder) {
         UUID id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO menu_categories (id, name, sort_order) VALUES (:id, :name, :sort)")
-                .param("id", id).param("name", name).param("sort", sortOrder).update();
+        jdbc.sql("INSERT INTO menu_categories (id, name, sort_order, restaurant_id) VALUES (:id, :name, :sort, :restaurant)")
+                .param("restaurant", restaurant.id()).param("id", id).param("name", name).param("sort", sortOrder).update();
         return id;
     }
 
@@ -67,27 +69,27 @@ public class MenuRepository {
     }
 
     public int updatePrice(UUID itemId, BigDecimal price) {
-        return jdbc.sql("UPDATE menu_items SET price = :price, updated_at = now() WHERE id = :id")
-                .param("price", price).param("id", itemId).update();
+        return jdbc.sql("UPDATE menu_items SET price = :price, updated_at = now() WHERE id = :id AND category_id IN (SELECT id FROM menu_categories WHERE restaurant_id = :restaurant)")
+                .param("restaurant", restaurant.id()).param("price", price).param("id", itemId).update();
     }
 
     public int updateDetails(UUID itemId, String name, String description) {
-        return jdbc.sql("UPDATE menu_items SET name = :n, description = :d, updated_at = now() WHERE id = :id")
-                .param("n", name).param("d", description).param("id", itemId).update();
+        return jdbc.sql("UPDATE menu_items SET name = :n, description = :d, updated_at = now() WHERE id = :id AND category_id IN (SELECT id FROM menu_categories WHERE restaurant_id = :restaurant)")
+                .param("restaurant", restaurant.id()).param("n", name).param("d", description).param("id", itemId).update();
     }
 
     public int updateAvailability(UUID itemId, boolean available) {
-        return jdbc.sql("UPDATE menu_items SET is_available = :avail, updated_at = now() WHERE id = :id")
-                .param("avail", available).param("id", itemId).update();
+        return jdbc.sql("UPDATE menu_items SET is_available = :avail, updated_at = now() WHERE id = :id AND category_id IN (SELECT id FROM menu_categories WHERE restaurant_id = :restaurant)")
+                .param("restaurant", restaurant.id()).param("avail", available).param("id", itemId).update();
     }
 
     public Optional<Item> findItem(UUID id) {
-        return jdbc.sql("SELECT " + ITEM_COLS + " FROM menu_items WHERE id = :id")
-                .param("id", id).query(MenuRepository::mapItem).optional();
+        return jdbc.sql("SELECT " + ITEM_COLS + " FROM menu_items WHERE id = :id AND category_id IN (SELECT id FROM menu_categories WHERE restaurant_id = :restaurant)")
+                .param("restaurant", restaurant.id()).param("id", id).query(MenuRepository::mapItem).optional();
     }
 
-    public List<Item> findItems(Collection<UUID> ids) {
-        return jdbc.sql("SELECT " + ITEM_COLS + " FROM menu_items WHERE id IN (:ids)")
-                .param("ids", ids).query(MenuRepository::mapItem).list();
+    public List<Item> findItems(UUID branchId, Collection<UUID> ids) {
+        return jdbc.sql("SELECT " + ITEM_COLS + " FROM menu_items WHERE id IN (:ids) AND category_id IN (SELECT c.id FROM menu_categories c JOIN branches b ON b.restaurant_id=c.restaurant_id WHERE b.id=:branch)")
+                .param("branch", branchId).param("ids", ids).query(MenuRepository::mapItem).list();
     }
 }
