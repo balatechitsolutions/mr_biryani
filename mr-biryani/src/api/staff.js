@@ -50,6 +50,7 @@ export const managerApi = {
   addItem: (branchId, input) => api.post(`${b(branchId)}/inventory`, input),
   adjustStock: (branchId, itemId, delta, reason) => api.post(`${b(branchId)}/inventory/${itemId}/movements`, { delta, reason }),
   expenses: (branchId) => api.get(`${b(branchId)}/expenses`),
+  expenseHistory: (branchId) => api.get(`${b(branchId)}/expenses/history`),
   recordExpense: (branchId, input) => api.post(`${b(branchId)}/expenses`, input),
   decideExpense: (branchId, id, approve) => api.post(`${b(branchId)}/expenses/${id}/decision`, { approve }),
   refundsRequested: (branchId) => api.get(`${b(branchId)}/refunds?status=REQUESTED`),
@@ -85,6 +86,8 @@ export const adminApi = {
 }
 
 export const feedbackApi = {
+  reviewHistory: () => api.get('/api/v1/feedback/reviews/history'),
+  enquiryHistory: () => api.get('/api/v1/feedback/enquiries/history'),
   reviews: (status) => api.get(`/api/v1/feedback/reviews?status=${status}`),
   decideReview: (id, approve) => api.post(`/api/v1/feedback/reviews/${id}/decision`, { approve }),
   enquiries: () => api.get('/api/v1/feedback/enquiries'),

@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,6 +48,15 @@ public class FeedbackController {
                 + "WHERE status = :s ORDER BY created_at DESC LIMIT 200").param("s", s).query().listOfRows());
     }
 
+    @GetMapping("/feedback/reviews/history")
+    @PreAuthorize("hasAuthority('PERM_users.manage') and hasAuthority('PERM_feedback.read')")
+    Map<String, Object> reviewHistory() {
+        return Map.of("data", jdbc.sql("""
+                SELECT id, name, rating, category, comment, status, created_at
+                FROM reviews ORDER BY created_at DESC, id DESC
+                """).query().listOfRows());
+    }
+
     @PostMapping("/feedback/reviews/{id}/decision")
     @PreAuthorize("hasAuthority('PERM_users.manage') and hasAuthority('PERM_feedback.moderate')")
     Map<String, Object> decide(@PathVariable UUID id, @Valid @RequestBody ModerationRequest body) {
@@ -65,4 +73,13 @@ public class FeedbackController {
         return Map.of("data", jdbc.sql("SELECT id, name, email, message, created_at FROM enquiries "
                 + "ORDER BY created_at DESC LIMIT 200").query().listOfRows());
     }
+    @GetMapping("/feedback/enquiries/history")
+    @PreAuthorize("hasAuthority('PERM_users.manage') and hasAuthority('PERM_feedback.read')")
+    Map<String, Object> enquiryHistory() {
+        return Map.of("data", jdbc.sql("""
+                SELECT id, name, email, message, created_at
+                FROM enquiries ORDER BY created_at DESC, id DESC
+                """).query().listOfRows());
+    }
+
 }

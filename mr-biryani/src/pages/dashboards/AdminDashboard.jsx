@@ -1,3 +1,5 @@
+import { AdminReviews, AdminEnquiries } from './AdminFeedback'
+import AdminExpenses from './AdminExpenses'
 import { Link } from 'react-router-dom'
 import AdminOutlets, { AdminManagers } from './AdminOutlets'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -5,7 +7,7 @@ import { Plus, RefreshCw } from 'lucide-react'
 import BRAND from '../../config/brand'
 import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { floorApi, managerApi, feedbackApi, ordersApi, receptionApi } from '../../api/staff'
+import { floorApi, managerApi, ordersApi, receptionApi } from '../../api/staff'
 import {
   useBranch,
   card,
@@ -78,9 +80,6 @@ function AdminOutlet({ onShowAll }) {
     orders: [],
     bills: [],
     reservations: [],
-    expenses: [],
-    reviews: [],
-    enquiries: [],
     sales: null,
   })
   const [error, setError] = useState('')
@@ -96,15 +95,12 @@ function AdminOutlet({ onShowAll }) {
     if (!branchId) return
     setError('')
     try {
-      const [staff, tables, orders, bills, reservations, expenses, reviews, enquiries, sales] = await Promise.all([
+      const [staff, tables, orders, bills, reservations, sales] = await Promise.all([
         hasPermission('staff.read') ? floorApi.staff(branchId) : Promise.resolve([]),
         canReadTables ? floorApi.tables(branchId) : Promise.resolve([]),
         hasPermission('orders.read') ? ordersApi.list(branchId) : Promise.resolve([]),
         hasPermission('billing.read') ? ordersApi.bills(branchId) : Promise.resolve([]),
         hasPermission('reservations.read') ? receptionApi.day(branchId, today()) : Promise.resolve([]),
-        hasPermission('expenses.read') ? managerApi.expenses(branchId) : Promise.resolve([]),
-        hasPermission('feedback.read') || hasPermission('feedback.moderate') ? feedbackApi.reviews('PENDING') : Promise.resolve([]),
-        hasPermission('feedback.read') ? feedbackApi.enquiries() : Promise.resolve([]),
         hasPermission('reports.sales.read') ? managerApi.sales(branchId, daysAgo(6), today()) : Promise.resolve(null),
       ])
       setData({
@@ -113,9 +109,6 @@ function AdminOutlet({ onShowAll }) {
         orders: Array.isArray(orders) ? orders : [],
         bills: Array.isArray(bills) ? bills : [],
         reservations: Array.isArray(reservations) ? reservations : [],
-        expenses: Array.isArray(expenses) ? expenses : [],
-        reviews: Array.isArray(reviews) ? reviews : [],
-        enquiries: Array.isArray(enquiries) ? enquiries : [],
         sales,
       })
     } catch (err) {
@@ -162,7 +155,6 @@ function AdminOutlet({ onShowAll }) {
     }
   }
 
-  const pendingExpenses = data.expenses.filter((e) => e.status === 'PENDING')
   const activeOrders = useMemo(
     () => data.orders.filter((o) => !['COMPLETED', 'CANCELLED'].includes(o.status)),
     [data.orders]
@@ -496,60 +488,16 @@ function AdminOutlet({ onShowAll }) {
             </Section>
           )}
 
-          {(hasPermission('expenses.read') || hasPermission('expenses.approve')) && (
-            <Section title="Expenses to approve">
-              {pendingExpenses.map((e) => (
-                <div key={e.id} className={`${card} space-y-2`}>
-                  <p>{e.category} · ₹{money(e.amount)}</p>
-                  <p className={`text-sm ${t.textMuted}`}>{e.description}</p>
-                  {hasPermission('expenses.approve') ? (
-                    <div className="flex gap-2">
-                      <button className={button} onClick={() => act(() => managerApi.decideExpense(branchId, e.id, true), 'Expense approved.')}>
-                        Approve
-                      </button>
-                      <button className={ghost} onClick={() => act(() => managerApi.decideExpense(branchId, e.id, false), 'Expense rejected.')}>
-                        Reject
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-              {pendingExpenses.length === 0 ? <Empty>Nothing waiting for approval.</Empty> : null}
-            </Section>
+          {selectedBranch?.permissions?.includes('expenses.read') && (
+            <AdminExpenses branchId={branchId}
+              canApprove={selectedBranch.permissions.includes('expenses.approve')} />
           )}
 
-          {(hasPermission('feedback.read') || hasPermission('feedback.moderate')) && (
-            <Section title="Reviews waiting for publishing">
-              {data.reviews.map((r) => (
-                <div key={r.id} className={`${card} space-y-2`}>
-                  <p className="font-bold">{r.name} · {r.rating}★ · {r.category}</p>
-                  <p className={`text-sm ${t.textSecondary}`}>{r.comment}</p>
-                  {hasPermission('feedback.moderate') ? (
-                    <div className="flex gap-2">
-                      <button className={button} onClick={() => act(() => feedbackApi.decideReview(r.id, true), 'Review published.')}>
-                        Publish
-                      </button>
-                      <button className={ghost} onClick={() => act(() => feedbackApi.decideReview(r.id, false), 'Review rejected.')}>
-                        Reject
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-              {data.reviews.length === 0 ? <Empty>No reviews waiting.</Empty> : null}
-            </Section>
-          )}
-
-          {hasPermission('feedback.read') && (
-            <Section title="Latest website enquiries">
-              {data.enquiries.slice(0, 6).map((e) => (
-                <div key={e.id} className={card}>
-                  <p className="font-bold">{e.name} · {e.email}</p>
-                  <p className={`text-sm ${t.textSecondary}`}>{e.message}</p>
-                </div>
-              ))}
-              {data.enquiries.length === 0 ? <Empty>No enquiries yet.</Empty> : null}
-            </Section>
+          {hasPermission('users.manage') && hasPermission('feedback.read') && (
+            <>
+              <AdminReviews canModerate={hasPermission('feedback.moderate')} />
+              <AdminEnquiries />
+            </>
           )}
         </div>
       )}

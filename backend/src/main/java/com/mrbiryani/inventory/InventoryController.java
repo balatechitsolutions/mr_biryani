@@ -156,6 +156,23 @@ public class InventoryController {
                 + "FROM expenses WHERE branch_id = :b ORDER BY created_at DESC LIMIT 200").param("b", branchId).query().listOfRows());
     }
 
+    @GetMapping("/expenses/history")
+    @PreAuthorize("hasAuthority('PERM_expenses.read')")
+    Map<String, Object> expenseHistory(@PathVariable UUID branchId) {
+        branchAccess.require(branchId, "expenses.read");
+        return Map.of("data", jdbc.sql("""
+                SELECT e.id, e.category, e.amount, e.description, e.status, e.created_by,
+                       e.created_at, e.decided_at, submitter.full_name AS submitted_by_name,
+                       reviewer.full_name AS decided_by_name, b.timezone AS outlet_timezone
+                FROM expenses e
+                JOIN branches b ON b.id = e.branch_id
+                LEFT JOIN users submitter ON submitter.id = e.created_by
+                LEFT JOIN users reviewer ON reviewer.id = e.approved_by
+                WHERE e.branch_id = :branch
+                ORDER BY e.created_at DESC, e.id DESC
+                """).param("branch", branchId).query().listOfRows());
+    }
+
     /** Only a pending expense can be edited, and only by the person who recorded it. */
     @PatchMapping("/expenses/{expenseId}")
     @PreAuthorize("hasAuthority('PERM_expenses.create')")
