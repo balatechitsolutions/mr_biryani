@@ -1,0 +1,79 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import BRAND from '../config/brand'
+
+export default function Pagination({
+  currentPage = 1,
+  totalPages = 1,
+  totalItems = 0,
+  pageSize = 10,
+  onPageChange,
+  className = '',
+}) {
+  if (totalPages <= 1) return null
+
+  const t = BRAND.theme
+  const startItem = (currentPage - 1) * pageSize + 1
+  const endItem = Math.min(currentPage * pageSize, totalItems)
+
+  const getPages = () => {
+    const pages = []
+    if (totalPages <= 5) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i)
+    } else if (currentPage <= 3) {
+      pages.push(1, 2, 3, 4, '...', totalPages)
+    } else if (currentPage >= totalPages - 2) {
+      pages.push(1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages)
+    } else {
+      pages.push(1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages)
+    }
+    return pages
+  }
+
+  return (
+    <div className={`flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-xs ${t.borderDivider} ${className}`}>
+      <span className={t.textMuted}>
+        Showing <span className={`font-semibold ${t.textSecondary}`}>{startItem}</span> to{' '}
+        <span className={`font-semibold ${t.textSecondary}`}>{endItem}</span> of{' '}
+        <span className={`font-semibold ${t.accentText}`}>{totalItems}</span> records
+      </span>
+
+      <div className="flex items-center gap-1.5">
+        <button
+          onClick={() => onPageChange(currentPage - 1)}
+          disabled={currentPage === 1}
+          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 transition disabled:opacity-30 disabled:pointer-events-none ${t.chipIdle}`}
+        >
+          <ChevronLeft size={14} />
+          <span>Prev</span>
+        </button>
+
+        {getPages().map((p, idx) =>
+          p === '...' ? (
+            <span key={`dots-${idx}`} className={`px-2 ${t.textSubtle}`}>
+              …
+            </span>
+          ) : (
+            <button
+              key={p}
+              onClick={() => onPageChange(p)}
+              className={`min-w-[32px] rounded-lg px-2.5 py-1.5 font-semibold transition ${
+                currentPage === p ? t.chipActive : `border ${t.chipIdle}`
+              }`}
+            >
+              {p}
+            </button>
+          )
+        )}
+
+        <button
+          onClick={() => onPageChange(currentPage + 1)}
+          disabled={currentPage === totalPages}
+          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 transition disabled:opacity-30 disabled:pointer-events-none ${t.chipIdle}`}
+        >
+          <span>Next</span>
+          <ChevronRight size={14} />
+        </button>
+      </div>
+    </div>
+  )
+}

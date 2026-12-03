@@ -1,0 +1,22 @@
+// Brand palette carried over from the website (see mr-biryani/src). Dark surfaces with gold accents.
+export const colors = {
+  background: '#090807',
+  surface: '#141210',
+  surfaceAlt: '#1E1B17',
+  card: '#161310',
+  cardBorder: 'rgba(212, 166, 58, 0.22)',
+  border: 'rgba(212, 166, 58, 0.25)',
+  gold: '#D4A63A',
+  goldBright: '#E8BD57',
+  goldMuted: 'rgba(212, 166, 58, 0.14)',
+  goldGlow: 'rgba(212, 166, 58, 0.32)',
+  text: '#FFFFFF',
+  textSecondary: '#D1D5DB',
+  textMuted: '#9CA3AF',
+  textDim: '#6B7280',
+  danger: '#EF4444',
+  success: '#10B981',
+  vegGreen: '#22C55E',
+  nonVegRed: '#EF4444',
+  onGold: '#0B0A08',
+} as const;
