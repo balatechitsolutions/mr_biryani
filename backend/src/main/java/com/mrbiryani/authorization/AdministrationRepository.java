@@ -58,6 +58,11 @@ public class AdministrationRepository {
                 .param("email", email).query(Boolean.class).single();
     }
 
+    public boolean phoneTaken(String phone) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM users WHERE phone = :phone)")
+                .param("phone", phone).query(Boolean.class).single();
+    }
+
     public UUID insertUser(String email, String phone, String fullName, String passwordHash) {
         UUID id = UUID.randomUUID();
         jdbc.sql("INSERT INTO users (id, email, phone, full_name, password_hash) VALUES (:id, :email, :phone, :name, :hash)")
@@ -70,10 +75,27 @@ public class AdministrationRepository {
         return id;
     }
 
+    public void updateStaffProfile(UUID userId, String fullName, String email, String phone) {
+        jdbc.sql("""
+                UPDATE users SET full_name = :name, email = :email, phone = :phone, updated_at = now()
+                WHERE id = :user
+                """).param("name", fullName).param("email", email).param("phone", phone)
+                .param("user", userId).update();
+    }
+
     /** Assigns a role. A null branch means GLOBAL scope (Admin only). */
     public void assignRole(UUID userId, String roleCode, UUID branchId, UUID actorId) {
+        if ("MANAGER".equals(roleCode)) {
+            setManagerAssignment(userId, branchId, actorId, true);
+            return;
+        }
+        String reactivate = branchId == null ? "" : """
+                ON CONFLICT (user_id, role_id, branch_id) WHERE branch_id IS NOT NULL
+                DO UPDATE SET is_active = TRUE, revoked_at = NULL, assigned_by = EXCLUDED.assigned_by
+                """;
         jdbc.sql("INSERT INTO user_roles (id, user_id, role_id, branch_id, assigned_by) "
-                + "SELECT :id, :user, r.id, :branch, :actor FROM roles r WHERE r.code = :code")
+                + "SELECT :id, :user, r.id, :branch, :actor FROM roles r WHERE r.code = :code "
+                + reactivate)
                 .param("id", UUID.randomUUID()).param("user", userId).param("branch", branchId)
                 .param("actor", actorId).param("code", roleCode).update();
     }
@@ -95,6 +117,46 @@ public class AdministrationRepository {
         return jdbc.sql("UPDATE user_roles SET is_active = FALSE, revoked_at = now() "
                 + "WHERE user_id = :user AND branch_id = :branch AND is_active")
                 .param("user", userId).param("branch", branchId).update();
+    }
+
+    public List<UUID> activeOutlets(UUID restaurantId) {
+        return jdbc.sql("SELECT id FROM branches WHERE restaurant_id = :restaurant AND status = 'ACTIVE'")
+                .param("restaurant", restaurantId).query(UUID.class).list();
+    }
+
+    public void lockUser(UUID userId) {
+        jdbc.sql("SELECT id FROM users WHERE id = :user FOR UPDATE")
+                .param("user", userId).query(UUID.class).optional();
+    }
+
+    public List<AdministrationService.ManagerView> managers(UUID restaurantId) {
+        return jdbc.sql("""
+                SELECT u.id, u.full_name, u.email, u.status,
+                       array_agg(b.id ORDER BY b.name) FILTER (WHERE ur.is_active) AS branches
+                FROM users u JOIN user_roles ur ON ur.user_id = u.id
+                JOIN roles r ON r.id = ur.role_id AND r.code = 'MANAGER'
+                JOIN branches b ON b.id = ur.branch_id AND b.restaurant_id = :restaurant
+                GROUP BY u.id ORDER BY u.full_name, u.id
+                """).param("restaurant", restaurantId).query((rs, i) -> {
+                    var branches = rs.getArray("branches");
+                    return new AdministrationService.ManagerView(rs.getObject("id", UUID.class),
+                            rs.getString("full_name"), rs.getString("email"), rs.getString("status"),
+                            branches == null ? List.of() : List.of((UUID[]) branches.getArray()));
+                }).list();
+    }
+
+    public void setManagerAssignment(UUID userId, UUID branchId, UUID actorId, boolean active) {
+        jdbc.sql("""
+                INSERT INTO user_roles (id, user_id, role_id, branch_id, assigned_by, is_active, revoked_at)
+                SELECT :id, :user, r.id, :branch, :actor, :active,
+                       CASE WHEN :active THEN NULL ELSE now() END
+                FROM roles r WHERE r.code = 'MANAGER'
+                ON CONFLICT (user_id, role_id, branch_id) WHERE branch_id IS NOT NULL
+                DO UPDATE SET is_active = EXCLUDED.is_active, revoked_at = EXCLUDED.revoked_at,
+                              assigned_by = CASE WHEN EXCLUDED.is_active THEN EXCLUDED.assigned_by
+                                                 ELSE user_roles.assigned_by END
+                """).param("id", UUID.randomUUID()).param("user", userId).param("branch", branchId)
+                .param("actor", actorId).param("active", active).update();
     }
 
     public void audit(UUID actorId, UUID branchId, String action, String targetId, String requestId, String metadataJson) {

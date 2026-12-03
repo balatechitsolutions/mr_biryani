@@ -46,7 +46,7 @@ public class BillingController {
     @PostMapping("/orders/{orderId}/bill")
     @PreAuthorize("hasAuthority('PERM_billing.generate')")
     ResponseEntity<Map<String, Object>> createBill(@PathVariable UUID branchId, @PathVariable UUID orderId) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "billing.generate");
         var bill = billing.createBill(branchId, orderId, branchAccess.currentUserId());
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("data", bill));
     }
@@ -54,7 +54,7 @@ public class BillingController {
     @GetMapping("/bills/{billId}")
     @PreAuthorize("hasAuthority('PERM_billing.read')")
     Map<String, Object> bill(@PathVariable UUID branchId, @PathVariable UUID billId) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "billing.read");
         return Map.of("data", billing.bill(branchId, billId));
     }
 
@@ -64,7 +64,7 @@ public class BillingController {
     ResponseEntity<Map<String, Object>> pay(@PathVariable UUID branchId, @PathVariable UUID billId,
             @Valid @RequestBody PaymentRequest body,
             @RequestHeader("Idempotency-Key") @NotBlank @Size(min = 8, max = 64) String idempotencyKey) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "payments.collect");
         var payment = billing.recordPayment(branchId, billId, body.method().trim().toUpperCase(), body.amount(),
                 idempotencyKey, branchAccess.currentUserId());
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("data", payment));
@@ -74,7 +74,7 @@ public class BillingController {
     @PreAuthorize("hasAuthority('PERM_payments.refund')")
     ResponseEntity<Map<String, Object>> requestRefund(@PathVariable UUID branchId, @PathVariable UUID paymentId,
             @Valid @RequestBody RefundRequest body) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "payments.refund");
         var refund = billing.requestRefund(branchId, paymentId, body.amount(), body.reason(), branchAccess.currentUserId());
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("data", refund));
     }
@@ -83,14 +83,14 @@ public class BillingController {
     @PreAuthorize("hasAuthority('PERM_payments.refund.approve')")
     Map<String, Object> decideRefund(@PathVariable UUID branchId, @PathVariable UUID refundId,
             @Valid @RequestBody RefundDecision body) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "payments.refund.approve");
         return Map.of("data", billing.decideRefund(branchId, refundId, body.approve(), branchAccess.currentUserId()));
     }
 
     @GetMapping("/bills")
     @PreAuthorize("hasAuthority('PERM_billing.read')")
     Map<String, Object> bills(@PathVariable UUID branchId, @RequestParam(required = false) String status) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "billing.read");
         String s = status == null ? null : status.trim().toUpperCase();
         if (s != null && !java.util.List.of("OPEN", "PAID").contains(s)) {
             throw com.mrbiryani.common.ApiException.badRequest("Status must be OPEN or PAID");
@@ -101,14 +101,14 @@ public class BillingController {
     @GetMapping("/bills/{billId}/receipt")
     @PreAuthorize("hasAuthority('PERM_billing.read')")
     Map<String, Object> receipt(@PathVariable UUID branchId, @PathVariable UUID billId) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "billing.read");
         return Map.of("data", billing.receipt(branchId, billId));
     }
 
     @GetMapping("/refunds")
     @PreAuthorize("hasAuthority('PERM_payments.refund.approve')")
     Map<String, Object> refunds(@PathVariable UUID branchId, @RequestParam(defaultValue = "REQUESTED") String status) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "payments.refund.approve");
         String s = status.trim().toUpperCase();
         if (!java.util.List.of("REQUESTED", "APPROVED", "REJECTED").contains(s)) {
             throw com.mrbiryani.common.ApiException.badRequest("Unknown refund status");
@@ -119,7 +119,7 @@ public class BillingController {
     @GetMapping("/reports/sales")
     @PreAuthorize("hasAuthority('PERM_reports.sales.read')")
     Map<String, Object> sales(@PathVariable UUID branchId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "reports.sales.read");
         if (to.isBefore(from) || from.plusDays(366).isBefore(to)) {
             throw com.mrbiryani.common.ApiException.badRequest("Choose a range of up to one year");
         }

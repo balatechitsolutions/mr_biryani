@@ -56,7 +56,7 @@ public class InventoryController {
     @GetMapping("/inventory")
     @PreAuthorize("hasAuthority('PERM_inventory.read')")
     Map<String, Object> items(@PathVariable UUID branchId) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "inventory.read");
         List<ItemView> items = jdbc.sql("SELECT id, name, unit, quantity, reorder_level FROM inventory_items "
                 + "WHERE branch_id = :b AND NOT archived ORDER BY name")
                 .param("b", branchId)
@@ -73,7 +73,7 @@ public class InventoryController {
     @PostMapping("/inventory")
     @PreAuthorize("hasAuthority('PERM_inventory.update')")
     Map<String, Object> createItem(@PathVariable UUID branchId, @Valid @RequestBody ItemRequest body) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "inventory.update");
         UUID id = UUID.randomUUID();
         try {
             jdbc.sql("INSERT INTO inventory_items (id, branch_id, name, unit, reorder_level) VALUES (:id, :b, :n, :u, :r)")
@@ -89,7 +89,7 @@ public class InventoryController {
     @PatchMapping("/inventory/{itemId}")
     @PreAuthorize("hasAuthority('PERM_inventory.update')")
     Map<String, Object> updateItem(@PathVariable UUID branchId, @PathVariable UUID itemId, @Valid @RequestBody ItemRequest body) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "inventory.update");
         try {
             int rows = jdbc.sql("UPDATE inventory_items SET name = :n, unit = :u, reorder_level = :r "
                     + "WHERE id = :id AND branch_id = :b AND NOT archived")
@@ -106,7 +106,7 @@ public class InventoryController {
     @DeleteMapping("/inventory/{itemId}")
     @PreAuthorize("hasAuthority('PERM_inventory.update')")
     ResponseEntity<Void> archiveItem(@PathVariable UUID branchId, @PathVariable UUID itemId) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "inventory.update");
         int rows = jdbc.sql("UPDATE inventory_items SET archived = TRUE WHERE id = :id AND branch_id = :b AND NOT archived")
                 .param("id", itemId).param("b", branchId).update();
         if (rows == 0) throw ApiException.notFound("Inventory item not found");
@@ -118,7 +118,7 @@ public class InventoryController {
     @PreAuthorize("hasAuthority('PERM_inventory.adjust')")
     @Transactional
     Map<String, Object> adjust(@PathVariable UUID branchId, @PathVariable UUID itemId, @Valid @RequestBody MovementRequest body) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "inventory.adjust");
         if (body.delta().signum() == 0) throw ApiException.badRequest("Delta must not be zero");
         int rows = jdbc.sql("UPDATE inventory_items SET quantity = quantity + :d WHERE id = :id AND branch_id = :b "
                 + "AND quantity + :d >= 0")
@@ -138,7 +138,7 @@ public class InventoryController {
     @PostMapping("/expenses")
     @PreAuthorize("hasAuthority('PERM_expenses.create')")
     ResponseEntity<Map<String, Object>> createExpense(@PathVariable UUID branchId, @Valid @RequestBody ExpenseRequest body) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "expenses.create");
         UUID id = UUID.randomUUID();
         jdbc.sql("INSERT INTO expenses (id, branch_id, category, amount, description, created_by) "
                 + "VALUES (:id, :b, :c, :a, :d, :actor)")
@@ -151,16 +151,33 @@ public class InventoryController {
     @GetMapping("/expenses")
     @PreAuthorize("hasAuthority('PERM_expenses.read')")
     Map<String, Object> expenses(@PathVariable UUID branchId) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "expenses.read");
         return Map.of("data", jdbc.sql("SELECT id, category, amount, description, status, created_by, approved_by, created_at "
                 + "FROM expenses WHERE branch_id = :b ORDER BY created_at DESC LIMIT 200").param("b", branchId).query().listOfRows());
+    }
+
+    @GetMapping("/expenses/history")
+    @PreAuthorize("hasAuthority('PERM_expenses.read')")
+    Map<String, Object> expenseHistory(@PathVariable UUID branchId) {
+        branchAccess.require(branchId, "expenses.read");
+        return Map.of("data", jdbc.sql("""
+                SELECT e.id, e.category, e.amount, e.description, e.status, e.created_by,
+                       e.created_at, e.decided_at, submitter.full_name AS submitted_by_name,
+                       reviewer.full_name AS decided_by_name, b.timezone AS outlet_timezone
+                FROM expenses e
+                JOIN branches b ON b.id = e.branch_id
+                LEFT JOIN users submitter ON submitter.id = e.created_by
+                LEFT JOIN users reviewer ON reviewer.id = e.approved_by
+                WHERE e.branch_id = :branch
+                ORDER BY e.created_at DESC, e.id DESC
+                """).param("branch", branchId).query().listOfRows());
     }
 
     /** Only a pending expense can be edited, and only by the person who recorded it. */
     @PatchMapping("/expenses/{expenseId}")
     @PreAuthorize("hasAuthority('PERM_expenses.create')")
     Map<String, Object> updateExpense(@PathVariable UUID branchId, @PathVariable UUID expenseId, @Valid @RequestBody ExpenseRequest body) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "expenses.create");
         requireEditableExpense(branchId, expenseId);
         jdbc.sql("UPDATE expenses SET category = :c, amount = :a, description = :d WHERE id = :id")
                 .param("c", body.category().trim()).param("a", body.amount()).param("d", body.description().trim())
@@ -171,7 +188,7 @@ public class InventoryController {
     @DeleteMapping("/expenses/{expenseId}")
     @PreAuthorize("hasAuthority('PERM_expenses.create')")
     ResponseEntity<Void> deleteExpense(@PathVariable UUID branchId, @PathVariable UUID expenseId) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "expenses.create");
         requireEditableExpense(branchId, expenseId);
         jdbc.sql("DELETE FROM expenses WHERE id = :id").param("id", expenseId).update();
         return ResponseEntity.noContent().build();
@@ -192,7 +209,7 @@ public class InventoryController {
     @Transactional
     Map<String, Object> decideExpense(@PathVariable UUID branchId, @PathVariable UUID expenseId,
             @Valid @RequestBody ExpenseDecision body) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "expenses.approve");
         UUID actor = branchAccess.currentUserId();
         var row = jdbc.sql("SELECT status, created_by FROM expenses WHERE id = :id AND branch_id = :b FOR UPDATE")
                 .param("id", expenseId).param("b", branchId)

@@ -29,6 +29,7 @@ class BranchListIntegrationTest {
     void anyoneCanListActiveBranchesWithoutCredentials() throws Exception {
         mvc.perform(get("/api/v1/branches"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].code").value("MAIN"));
+                .andExpect(jsonPath("$[*].code", org.hamcrest.Matchers.hasItems(
+                        "MAIN", "HSR_LAYOUT", "HOSUR_ROAD", "MARATHAHALLI")));
     }
 }

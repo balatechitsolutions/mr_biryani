@@ -2,22 +2,38 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus, Search, Utensils, Layers, Eye, EyeOff, X, Edit3 } from 'lucide-react'
 import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { floorApi, managerApi, feedbackApi, menuApi } from '../../api/staff'
-import { useBranch, card, button, ghost, field, money, daysAgo, today, errorText, TABLE_STATUSES } from './shared'
+import { floorApi, managerApi, menuApi, ordersApi, receptionApi } from '../../api/staff'
+import { useBranch, card, button, ghost, field, money, daysAgo, today, errorText, ORDER_NEXT, TABLE_STATUSES, timeOf } from './shared'
 import { Message, Shell, Empty } from './ui'
 
 // Manager: the branch's day. "Needs attention" shows what is waiting; tabs and attention cards
 // are dynamically filtered to show only features permitted for the active role.
-const ROLES = ['WAITER', 'RECEPTIONIST', 'CAPTAIN', 'CASHIER', 'MANAGER']
+const ROLES = ['WAITER', 'RECEPTIONIST', 'CAPTAIN', 'CASHIER']
 const STATUS_STYLE = { PENDING: 'text-[#D4A63A]', APPROVED: 'text-green-300', REJECTED: 'text-red-300' }
 const dayLabel = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString([], { weekday: 'short' })
 const num = (v) => String(v).replace(/[^\d.]/g, '')
 
 export default function ManagerDashboard() {
-  const { user, hasPermission } = useAuth()
+  const { branchId, selectedBranch, loading, error } = useBranch()
+  if (loading || !branchId) {
+    return (
+      <Shell eyebrow="Branch manager" title="Manager dashboard">
+        <Message text={error} />
+        <Empty>{loading ? 'Loading your outlets…' : 'You have no assigned active outlets.'}</Empty>
+      </Shell>
+    )
+  }
+  return (
+    <ManagerOutlet key={branchId} outlet={selectedBranch} />
+  )
+}
+
+function ManagerOutlet({ outlet }) {
+  const { user } = useAuth()
+  const hasPermission = useCallback((key) => outlet.permissions.includes(key), [outlet.permissions])
   const { branchId, error: branchError, reportBranchDenied } = useBranch()
   const [tab, setTab] = useState('overview')
-  const [data, setData] = useState({ inventory: [], expenses: [], refunds: [], staff: [], reviews: [], tables: [], menu: [], sales: null, daily: [] })
+  const [data, setData] = useState({ inventory: [], expenses: [], refunds: [], staff: [], orders: [], reservations: [], tables: [], menu: [], sales: null, daily: [] })
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -36,25 +52,26 @@ export default function ManagerDashboard() {
   const [expense, setExpense] = useState({ category: '', amount: '', description: '' })
   const [editExpense, setEditExpense] = useState(null)
   const [roleDraft, setRoleDraft] = useState({})
-  const [newStaff, setNewStaff] = useState({ fullName: '', email: '', password: '', role: 'WAITER' })
+  const [newStaff, setNewStaff] = useState({ fullName: '', email: '', phone: '', password: '', role: 'WAITER' })
 
   const load = useCallback(async () => {
     if (!branchId) return
     setError('')
     try {
       const days = Array.from({ length: 7 }, (_, i) => daysAgo(6 - i))
-      const [inventory, expenses, refunds, staff, reviews, sales, daily, tables, menu] = await Promise.all([
-        managerApi.inventory(branchId),
-        managerApi.expenses(branchId),
+      const [inventory, expenses, refunds, staff, orders, reservations, sales, daily, tables, menu] = await Promise.all([
+        hasPermission('inventory.read') ? managerApi.inventory(branchId) : Promise.resolve([]),
+        hasPermission('expenses.read') ? managerApi.expenses(branchId) : Promise.resolve([]),
         hasPermission('payments.refund.approve') ? managerApi.refundsRequested(branchId) : Promise.resolve([]),
         hasPermission('staff.read') ? floorApi.staff(branchId) : Promise.resolve([]),
-        feedbackApi.reviews('PENDING'),
-        managerApi.sales(branchId, daysAgo(6), today()),
-        Promise.all(days.map((d) => managerApi.sales(branchId, d, d).then((s) => ({ day: d, net: Number(s.net) })).catch(() => ({ day: d, net: 0 })))),
+        hasPermission('orders.read') ? ordersApi.list(branchId) : Promise.resolve([]),
+        hasPermission('reservations.read') ? receptionApi.day(branchId, today()) : Promise.resolve([]),
+        hasPermission('reports.sales.read') ? managerApi.sales(branchId, daysAgo(6), today()) : Promise.resolve(null),
+        hasPermission('reports.sales.read') ? Promise.all(days.map((d) => managerApi.sales(branchId, d, d).then((s) => ({ day: d, net: Number(s.net) })).catch(() => ({ day: d, net: 0 })))) : Promise.resolve([]),
         hasPermission('tables.read') ? floorApi.tables(branchId) : Promise.resolve([]),
         hasPermission('menu.read') ? menuApi.list() : Promise.resolve({ categories: [] }),
       ])
-      setData({ inventory, expenses, refunds, staff, reviews, sales, daily, tables, menu: menu.categories ?? [] })
+      setData({ inventory, expenses, refunds, staff, orders, reservations, sales, daily, tables, menu: menu.categories ?? [] })
     } catch (err) {
       if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
         reportBranchDenied?.(branchId)
@@ -70,30 +87,32 @@ export default function ManagerDashboard() {
   // Runs one change, shows the result, and reloads the data.
   const act = async (fn, ok) => {
     setError(''); setNotice('')
-    try { await fn(); setNotice(ok); await load() } catch (err) { setError(errorText(err, 'That change could not be saved.')) }
+    try { await fn(); setNotice(ok); await load() } catch (err) {
+      if (err instanceof ApiError && [403, 404].includes(err.status)) reportBranchDenied(branchId)
+      setError(errorText(err, 'That change could not be saved.'))
+    }
   }
   const confirmThen = (question, fn) => { if (window.confirm(question)) fn() }
 
   const availableTabs = useMemo(() => {
     const list = [['overview', 'Overview']]
-    if (hasPermission('inventory.read') || hasPermission('inventory.update') || hasPermission('inventory.adjust') || hasPermission('inventory.create')) {
+    if (hasPermission('inventory.read') || hasPermission('inventory.update') || hasPermission('inventory.adjust')) {
       list.push(['stock', 'Stock'])
     }
     if (hasPermission('tables.read') || hasPermission('tables.allocate') || hasPermission('tables.assign')) {
       list.push(['tables', 'Tables'])
     }
     if (hasPermission('menu.read') || hasPermission('menu.update') || hasPermission('menu.create')) {
-      list.push(['menu', 'Menu'])
+      list.push(['menu', 'Shared menu'])
     }
-    if (hasPermission('expenses.read') || hasPermission('expenses.approve') || hasPermission('payments.refund.approve')) {
+    if (hasPermission('expenses.read') || hasPermission('expenses.create') || hasPermission('expenses.approve') || hasPermission('payments.refund.approve')) {
       list.push(['spending', 'Spending & refunds'])
     }
     if (hasPermission('staff.read') || hasPermission('staff.create')) {
       list.push(['team', 'Team'])
     }
-    if (hasPermission('feedback.read') || hasPermission('feedback.moderate')) {
-      list.push(['feedback', 'Feedback'])
-    }
+    if (hasPermission('orders.read')) list.push(['orders', 'Orders'])
+    if (hasPermission('reservations.read')) list.push(['reservations', 'Reservations'])
     return list
   }, [hasPermission])
 
@@ -115,14 +134,11 @@ export default function ManagerDashboard() {
     if (hasPermission('inventory.read')) {
       items.push(['stock', 'Low-stock items', lowStock.length])
     }
-    if (hasPermission('feedback.read') || hasPermission('feedback.moderate')) {
-      items.push(['feedback', 'Reviews to publish', data.reviews.length])
-    }
     return items
-  }, [hasPermission, pendingExpenses.length, data.refunds.length, lowStock.length, data.reviews.length])
+  }, [hasPermission, pendingExpenses.length, data.refunds.length, lowStock.length])
 
   return (
-    <Shell eyebrow="Branch manager" title="Manager dashboard" links={hasPermission('roles.manage') ? [['Admin', '/admin']] : []}>
+    <Shell eyebrow={outlet.name} title="Manager dashboard" links={[]}>
       <Message text={branchError || error} />
       <Message text={notice} tone="ok" />
 
@@ -172,7 +188,7 @@ export default function ManagerDashboard() {
 
       {currentTab === 'overview' ? (
         <div className="grid gap-8 lg:grid-cols-3">
-          <section className={`${card} space-y-4 ${hasPermission('inventory.read') ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
+          {hasPermission('reports.sales.read') && <section className={`${card} space-y-4 ${hasPermission('inventory.read') ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
             <div className="flex items-baseline justify-between">
               <h3 className="font-bold">Net sales, last 7 days</h3>
               <p className="text-[#D4A63A]">₹{money(data.sales?.net)}</p>
@@ -192,7 +208,7 @@ export default function ManagerDashboard() {
               <p>Refunds: <span className="font-bold">₹{money(data.sales?.refunds)}</span></p>
               <p>Net: <span className="font-bold text-[#D4A63A]">₹{money(data.sales?.net)}</span></p>
             </div>
-          </section>
+          </section>}
           {hasPermission('inventory.read') && (
             <section className={`${card} space-y-3`}>
               <h3 className="font-bold">Low stock</h3>
@@ -316,7 +332,7 @@ export default function ManagerDashboard() {
                 <h3 className="font-serif text-xl font-bold text-neutral-100">Menu Studio & Catalog</h3>
               </div>
               <p className="mt-1 text-sm text-neutral-400">
-                Manage Andhra signature delicacies, real-time availability, descriptions, and pricing.
+                Menu changes apply to all outlets for this restaurant.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -715,7 +731,7 @@ export default function ManagerDashboard() {
                           <button className={ghost} onClick={() => act(() => managerApi.decideExpense(branchId, e.id, false), 'Expense rejected.')}>Reject</button>
                         </>
                       ) : null}
-                      {e.created_by === user?.id ? (
+                      {hasPermission('expenses.create') && e.created_by === user?.id ? (
                         <>
                           <button className={ghost} onClick={() => setEditExpense({ id: e.id, category: e.category, amount: String(Number(e.amount)), description: e.description })}>Edit</button>
                           <button className={ghost} onClick={() => confirmThen('Delete this expense?', () => act(() => managerApi.deleteExpense(branchId, e.id), 'Expense deleted.'))}>Delete</button>
@@ -775,7 +791,7 @@ export default function ManagerDashboard() {
               <div key={s.userId} className={`${card} flex flex-wrap items-center justify-between gap-3`}>
                 <span>{s.fullName}</span>
                 <div className="flex flex-wrap items-center gap-2">
-                  {hasPermission('staff.update') && s.role !== 'ADMIN' ? (
+                  {hasPermission('staff.update') && ROLES.includes(s.role) && s.userId !== user?.id ? (
                     <>
                       <select className={field} style={{ width: 'auto' }} aria-label={`Role for ${s.fullName}`}
                         value={roleDraft[s.userId] ?? s.role} onChange={(e) => setRoleDraft({ ...roleDraft, [s.userId]: e.target.value })}>
@@ -785,7 +801,7 @@ export default function ManagerDashboard() {
                         onClick={() => act(async () => { await managerApi.changeStaffRole(branchId, s.userId, roleDraft[s.userId]); setRoleDraft({ ...roleDraft, [s.userId]: undefined }) }, 'Role updated.')}>Save role</button>
                     </>
                   ) : <span className="text-sm text-neutral-400">{s.role}</span>}
-                  {hasPermission('staff.disable') ? (
+                  {hasPermission('staff.disable') && ROLES.includes(s.role) && s.userId !== user?.id ? (
                     <button className={ghost} onClick={() => confirmThen(`Remove ${s.fullName} from this branch?`, () => act(() => managerApi.disableStaff(branchId, s.userId), 'Access removed for this branch.'))}>Remove</button>
                   ) : null}
                 </div>
@@ -798,36 +814,67 @@ export default function ManagerDashboard() {
               <p className="font-bold">Add a staff member</p>
               <input className={field} placeholder="Full name" value={newStaff.fullName} onChange={(e) => setNewStaff({ ...newStaff, fullName: e.target.value })} />
               <input className={field} placeholder="Email" value={newStaff.email} onChange={(e) => setNewStaff({ ...newStaff, email: e.target.value })} />
+              <input className={field} type="tel" placeholder="Phone" value={newStaff.phone} onChange={(e) => setNewStaff({ ...newStaff, phone: e.target.value })} />
               <input className={field} type="password" placeholder="Password (10+ characters)" value={newStaff.password} onChange={(e) => setNewStaff({ ...newStaff, password: e.target.value })} />
               <select className={field} value={newStaff.role} onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })}>
                 {ROLES.map((r) => <option key={r}>{r}</option>)}
               </select>
               <button className={button} onClick={() => act(async () => {
                 await managerApi.createStaff(branchId, newStaff)
-                setNewStaff({ fullName: '', email: '', password: '', role: 'WAITER' })
+                setNewStaff({ fullName: '', email: '', phone: '', password: '', role: 'WAITER' })
               }, 'Staff account created.')}>Create account</button>
             </section>
           ) : null}
         </div>
       ) : null}
 
-      {currentTab === 'feedback' ? (
-        <section className="space-y-3">
-          {data.reviews.map((r) => (
-            <div key={r.id} className={`${card} space-y-2`}>
-              <p className="font-bold">{r.name} · {r.rating}★ · {r.category}</p>
-              <p className="text-sm text-neutral-300">{r.comment}</p>
-              {hasPermission('feedback.moderate') ? (
-                <div className="flex gap-2">
-                  <button className={button} onClick={() => act(() => feedbackApi.decideReview(r.id, true), 'Review published.')}>Publish</button>
-                  <button className={ghost} onClick={() => act(() => feedbackApi.decideReview(r.id, false), 'Review rejected.')}>Reject</button>
+      {currentTab === 'orders' && (
+        <section className="space-y-3" aria-label="Outlet orders">
+          {data.orders.length === 0 && <Empty>No orders for this outlet.</Empty>}
+          {data.orders.map((order) => {
+            const next = ORDER_NEXT[order.status]
+            const canCancel = hasPermission('orders.cancel') && !['COMPLETED', 'CANCELLED'].includes(order.status)
+            return (
+              <div key={order.id} className={`${card} space-y-2`}>
+                <p className="font-semibold">Order {order.id.slice(0, 8)}</p>
+                <p className="text-sm">{order.status} · ₹{money(order.total)}</p>
+                <div className="flex flex-wrap gap-2">
+                  {next && hasPermission('orders.update') && (
+                    <button type="button" className={button}
+                      onClick={() => act(() => ordersApi.setStatus(order.id, next.to), 'Order updated.')}>{next.label}</button>
+                  )}
+                  {canCancel && (
+                    <button type="button" className={ghost} onClick={() =>
+                      confirmThen('Cancel this order?', () => act(() => ordersApi.setStatus(order.id, 'CANCELLED'), 'Order cancelled.'))
+                    }>Cancel order</button>
+                  )}
                 </div>
-              ) : null}
+              </div>
+            )
+          })}
+        </section>
+      )}
+      {currentTab === 'reservations' && (
+        <section className="space-y-3" aria-label="Today's outlet reservations">
+          {data.reservations.length === 0 && <Empty>No reservations for this outlet today.</Empty>}
+          {data.reservations.map((reservation) => (
+            <div key={reservation.id} className={`${card} space-y-2`}>
+              <p className="font-semibold">{reservation.guestName}</p>
+              <p className="text-sm">{timeOf(reservation.startsAt)} · {reservation.partySize} guests · {reservation.status}</p>
+              {reservation.status === 'REQUESTED' && hasPermission('reservations.confirm') && (
+                <button type="button" className={button} onClick={() =>
+                  act(() => receptionApi.confirm(branchId, reservation.id), 'Reservation confirmed.')
+                }>Confirm</button>
+              )}
+              {reservation.status === 'CONFIRMED' && hasPermission('reservations.check_in') && (
+                <button type="button" className={button} onClick={() =>
+                  act(() => receptionApi.checkIn(branchId, reservation.id), 'Guest checked in.')
+                }>Check in</button>
+              )}
             </div>
           ))}
-          {data.reviews.length === 0 ? <Empty>No reviews waiting.</Empty> : null}
         </section>
-      ) : null}
+      )}
     </Shell>
   )
 }

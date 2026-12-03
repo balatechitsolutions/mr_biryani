@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mrbiryani.authorization.AuthorizationRepository;
 import com.mrbiryani.authorization.BranchAccess;
 import com.mrbiryani.common.ApiException;
 import com.mrbiryani.reservation.ReservationService.Reservation;
@@ -44,12 +43,10 @@ public class ReservationController {
 
     private final ReservationService reservations;
     private final BranchAccess branchAccess;
-    private final AuthorizationRepository authRepo;
 
-    public ReservationController(ReservationService reservations, BranchAccess branchAccess, AuthorizationRepository authRepo) {
+    public ReservationController(ReservationService reservations, BranchAccess branchAccess) {
         this.reservations = reservations;
         this.branchAccess = branchAccess;
-        this.authRepo = authRepo;
     }
 
     /** Customer request for themselves, or staff booking for a guest (reservations.create). */
@@ -57,9 +54,8 @@ public class ReservationController {
     @PreAuthorize("hasAuthority('PERM_reservations.manage_own') or hasAuthority('PERM_reservations.create')")
     ResponseEntity<Map<String, Object>> create(@PathVariable UUID branchId, @Valid @RequestBody ReservationRequest body) {
         UUID me = branchAccess.currentUserId();
-        boolean staff = branchAccess.hasPermission("reservations.create");
+        boolean staff = branchAccess.hasBranchPermission(branchId, "reservations.create");
         if (staff) {
-            branchAccess.require(branchId);
             if (body.guestName() == null || body.guestName().isBlank()) {
                 throw ApiException.badRequest("guestName is required for staff bookings");
             }
@@ -67,6 +63,7 @@ public class ReservationController {
                     body.notes(), true, body.tableId());
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("data", r));
         }
+        if (!branchAccess.hasPermission("reservations.manage_own")) throw ApiException.notFound("Branch not found");
         // Customers book only as themselves, at any active branch.
         String name = authNameOrGuest(body.guestName());
         Reservation r = reservations.create(branchId, me, name, body.partySize(), body.startsAt(), body.notes(), false, body.tableId());
@@ -77,7 +74,7 @@ public class ReservationController {
     @PostMapping("/branches/{branchId}/walk-ins")
     @PreAuthorize("hasAuthority('PERM_reservations.check_in')")
     ResponseEntity<Map<String, Object>> walkIn(@PathVariable UUID branchId, @Valid @RequestBody WalkInRequest body) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "reservations.check_in");
         Reservation r = reservations.walkIn(branchId, body.guestName(), body.partySize(), body.notes());
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("data", r));
     }
@@ -95,7 +92,7 @@ public class ReservationController {
     @GetMapping("/branches/{branchId}/reservations")
     @PreAuthorize("hasAuthority('PERM_reservations.read')")
     List<Reservation> forBranch(@PathVariable UUID branchId, @RequestParam LocalDate date) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "reservations.read");
         return reservations.forBranchDay(branchId, date);
     }
 
@@ -114,7 +111,7 @@ public class ReservationController {
     @PostMapping("/branches/{branchId}/reservations/{id}/confirm")
     @PreAuthorize("hasAuthority('PERM_reservations.confirm')")
     Map<String, Object> confirm(@PathVariable UUID branchId, @PathVariable UUID id) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "reservations.confirm");
         requireSameBranch(id, branchId);
         return Map.of("data", reservations.transition(id, Status.REQUESTED, Status.CONFIRMED));
     }
@@ -122,7 +119,7 @@ public class ReservationController {
     @PostMapping("/branches/{branchId}/reservations/{id}/check-in")
     @PreAuthorize("hasAuthority('PERM_reservations.check_in')")
     Map<String, Object> checkIn(@PathVariable UUID branchId, @PathVariable UUID id) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "reservations.check_in");
         requireSameBranch(id, branchId);
         return Map.of("data", reservations.transition(id, Status.CONFIRMED, Status.CHECKED_IN));
     }
@@ -136,8 +133,7 @@ public class ReservationController {
     }
 
     private void requireStaff(UUID branchId, String permissionKey) {
-        UUID me = branchAccess.currentUserId();
-        if (!branchAccess.hasPermission(permissionKey) || !authRepo.hasBranchAccess(me, branchId)) {
+        if (!branchAccess.hasBranchPermission(branchId, permissionKey)) {
             throw ApiException.notFound("Reservation not found");
         }
     }

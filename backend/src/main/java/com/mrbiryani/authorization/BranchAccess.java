@@ -34,6 +34,17 @@ public class BranchAccess {
                 .anyMatch(a -> a.getAuthority().equals("PERM_" + key));
     }
 
+    public UUID require(UUID branchId, String... permissions) {
+        if (!repo.hasBranchPermission(currentUserId(), branchId, permissions)) {
+            throw ApiException.notFound("Branch not found");
+        }
+        return branchId;
+    }
+
+    public boolean hasBranchPermission(UUID branchId, String permission) {
+        return repo.hasBranchPermission(currentUserId(), branchId, permission);
+    }
+
     /**
      * Returns the branch id when the current user is assigned to it. Otherwise responds 404, so
      * callers cannot discover which branches exist (non-disclosing, per the RBAC spec).

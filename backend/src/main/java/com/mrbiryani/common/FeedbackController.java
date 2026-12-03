@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,8 +18,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Reviews and enquiries from the public forms. Only approved reviews are public. Staff with feedback.read
- * can read the queues; staff with feedback.moderate approve or reject reviews.
+ * Reviews and enquiries from the public forms. Only approved reviews are public. The queues have no outlet association and require administration privileges.
  */
 @RestController
 @RequestMapping("/api/v1")
@@ -42,7 +40,7 @@ public class FeedbackController {
     }
 
     @GetMapping("/feedback/reviews")
-    @PreAuthorize("hasAuthority('PERM_feedback.read')")
+    @PreAuthorize("hasAuthority('PERM_users.manage') and hasAuthority('PERM_feedback.read')")
     Map<String, Object> reviews(@RequestParam(defaultValue = "PENDING") String status) {
         String s = status.trim().toUpperCase();
         if (!List.of("PENDING", "APPROVED", "REJECTED").contains(s)) throw ApiException.badRequest("Unknown review status");
@@ -50,8 +48,17 @@ public class FeedbackController {
                 + "WHERE status = :s ORDER BY created_at DESC LIMIT 200").param("s", s).query().listOfRows());
     }
 
+    @GetMapping("/feedback/reviews/history")
+    @PreAuthorize("hasAuthority('PERM_users.manage') and hasAuthority('PERM_feedback.read')")
+    Map<String, Object> reviewHistory() {
+        return Map.of("data", jdbc.sql("""
+                SELECT id, name, rating, category, comment, status, created_at
+                FROM reviews ORDER BY created_at DESC, id DESC
+                """).query().listOfRows());
+    }
+
     @PostMapping("/feedback/reviews/{id}/decision")
-    @PreAuthorize("hasAuthority('PERM_feedback.moderate')")
+    @PreAuthorize("hasAuthority('PERM_users.manage') and hasAuthority('PERM_feedback.moderate')")
     Map<String, Object> decide(@PathVariable UUID id, @Valid @RequestBody ModerationRequest body) {
         String next = body.approve() ? "APPROVED" : "REJECTED";
         int rows = jdbc.sql("UPDATE reviews SET status = :s WHERE id = :id AND status = 'PENDING'")
@@ -61,9 +68,18 @@ public class FeedbackController {
     }
 
     @GetMapping("/feedback/enquiries")
-    @PreAuthorize("hasAuthority('PERM_feedback.read')")
+    @PreAuthorize("hasAuthority('PERM_users.manage') and hasAuthority('PERM_feedback.read')")
     Map<String, Object> enquiries() {
         return Map.of("data", jdbc.sql("SELECT id, name, email, message, created_at FROM enquiries "
                 + "ORDER BY created_at DESC LIMIT 200").query().listOfRows());
     }
+    @GetMapping("/feedback/enquiries/history")
+    @PreAuthorize("hasAuthority('PERM_users.manage') and hasAuthority('PERM_feedback.read')")
+    Map<String, Object> enquiryHistory() {
+        return Map.of("data", jdbc.sql("""
+                SELECT id, name, email, message, created_at
+                FROM enquiries ORDER BY created_at DESC, id DESC
+                """).query().listOfRows());
+    }
+
 }

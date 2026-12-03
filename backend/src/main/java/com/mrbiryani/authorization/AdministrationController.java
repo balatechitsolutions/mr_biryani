@@ -42,10 +42,12 @@ public class AdministrationController {
 
     private final AdministrationService service;
     private final BranchAccess branchAccess;
+    private final RestaurantContext restaurant;
 
-    public AdministrationController(AdministrationService service, BranchAccess branchAccess) {
+    public AdministrationController(AdministrationService service, BranchAccess branchAccess, RestaurantContext restaurant) {
         this.service = service;
         this.branchAccess = branchAccess;
+        this.restaurant = restaurant;
     }
 
     /** Admin only: the permission catalogue. */
@@ -70,7 +72,7 @@ public class AdministrationController {
     @PreAuthorize("hasAuthority('PERM_staff.create')")
     ResponseEntity<Map<String, Object>> createStaff(@PathVariable UUID branchId,
             @Valid @RequestBody CreateStaffRequest body, HttpServletRequest req) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "staff.create");
         var created = service.createStaff(branchAccess.currentUserId(), branchAccess.hasPermission("users.manage"),
                 branchId, body.email(), body.phone(), body.fullName(), body.password(), body.role(), requestId(req));
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("data", Map.of("userId", created.userId())));
@@ -80,7 +82,7 @@ public class AdministrationController {
     @DeleteMapping("/branches/{branchId}/staff/{userId}")
     @PreAuthorize("hasAuthority('PERM_staff.disable')")
     ResponseEntity<Void> disableStaff(@PathVariable UUID branchId, @PathVariable UUID userId, HttpServletRequest req) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "staff.disable");
         service.disableStaff(branchAccess.currentUserId(), branchAccess.hasPermission("users.manage"),
                 branchId, userId, requestId(req));
         return ResponseEntity.noContent().build();
@@ -93,9 +95,58 @@ public class AdministrationController {
     @PreAuthorize("hasAuthority('PERM_staff.update')")
     ResponseEntity<Void> changeRole(@PathVariable UUID branchId, @PathVariable UUID userId,
             @Valid @RequestBody ChangeRoleRequest body, HttpServletRequest req) {
-        branchAccess.require(branchId);
+        branchAccess.require(branchId, "staff.update");
         service.changeStaffRole(branchAccess.currentUserId(), branchAccess.hasPermission("users.manage"),
                 branchId, userId, body.role(), requestId(req));
+        return ResponseEntity.noContent().build();
+    }
+
+    public record StaffUpdateRequest(
+            @NotBlank @Size(min = 2, max = 120) String fullName,
+            @NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Size(min = 10, max = 15) String phone,
+            @NotBlank @Size(max = 20) String role) {}
+
+    @PutMapping("/branches/{branchId}/staff/{userId}")
+    @PreAuthorize("hasAuthority('PERM_users.manage') and hasAuthority('PERM_staff.update')")
+    ResponseEntity<Void> updateStaff(@PathVariable UUID branchId, @PathVariable UUID userId,
+                                     @Valid @RequestBody StaffUpdateRequest body, HttpServletRequest req) {
+        branchAccess.require(branchId, "staff.update");
+        service.updateStaffProfile(branchAccess.currentUserId(), branchId, userId,
+                body.fullName(), body.email(), body.phone(), body.role(), requestId(req));
+        return ResponseEntity.noContent().build();
+    }
+
+    public record ManagerCreateRequest(
+            @NotBlank @Size(min = 2, max = 120) String fullName,
+            @NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Size(min = 10, max = 15) String phone,
+            @NotBlank @Size(min = 10, max = 128) String password,
+            @NotNull @Size(min = 1) List<@NotNull UUID> branchIds) {}
+
+    public record ManagerAssignmentsRequest(@NotNull List<@NotNull UUID> branchIds) {}
+
+    @GetMapping("/admin/managers")
+    @PreAuthorize("hasAuthority('PERM_users.manage')")
+    List<AdministrationService.ManagerView> managers() {
+        return service.managers(restaurant.id());
+    }
+
+    @PostMapping("/admin/managers")
+    @PreAuthorize("hasAuthority('PERM_users.manage')")
+    ResponseEntity<Map<String, Object>> createManager(@Valid @RequestBody ManagerCreateRequest body,
+                                                       HttpServletRequest req) {
+        var created = service.createManager(branchAccess.currentUserId(), restaurant.id(), body.branchIds(),
+                body.email(), body.phone(), body.fullName(), body.password(), requestId(req));
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("data", Map.of("userId", created.userId())));
+    }
+
+    @PutMapping("/admin/managers/{userId}/assignments")
+    @PreAuthorize("hasAuthority('PERM_users.manage')")
+    ResponseEntity<Void> updateManagerAssignments(@PathVariable UUID userId,
+            @Valid @RequestBody ManagerAssignmentsRequest body, HttpServletRequest req) {
+        service.updateManagerAssignments(branchAccess.currentUserId(), restaurant.id(), userId,
+                body.branchIds(), requestId(req));
         return ResponseEntity.noContent().build();
     }
 

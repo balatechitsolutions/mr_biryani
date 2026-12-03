@@ -90,7 +90,6 @@ public class AdministrationService {
     }
 
     /** Creates a staff account and assigns one role. The caller has already checked branch access. */
-    /** Creates a staff account and assigns one role. The caller has already checked branch access. */
     @Transactional
     public StaffCreated createStaff(UUID actorId, boolean actorManagesUsers, UUID branchId, String email,
                                     String phone, String fullName, String rawPassword, String roleCode, String requestId) { // <-- phone added here
@@ -98,18 +97,22 @@ public class AdministrationService {
         if (role == Role.CUSTOMER) {
             throw ApiException.badRequest("Customers self-register; staff roles only");
         }
-        if (role == Role.ADMIN && !actorManagesUsers) {
-            throw ApiException.forbidden("Only Admin can create Admin accounts");
+        if ((role == Role.ADMIN || role == Role.MANAGER) && !actorManagesUsers) {
+            throw ApiException.forbidden("Only Admin can create Admin or Manager accounts");
         }
         String normalized = email.trim().toLowerCase();
         if (repo.emailTaken(normalized)) throw ApiException.conflict("An account with this email already exists");
 
+        String normalizedPhone = phone.trim();
+        if (repo.phoneTaken(normalizedPhone)) {
+            throw ApiException.conflict("An account with this phone number already exists");
+        }
+
         UUID userId;
         try {
-            // Pass the phone parameter to the repository
-            userId = repo.insertUser(normalized, phone.trim(), fullName.trim(), encoder.encode(rawPassword));
+            userId = repo.insertUser(normalized, normalizedPhone, fullName.trim(), encoder.encode(rawPassword));
         } catch (DuplicateKeyException e) {
-            throw ApiException.conflict("An account with this email already exists");
+            throw ApiException.conflict("An account with this email or phone number already exists");
         }
         // Admin is GLOBAL (branch NULL); every other role is bound to the branch in the path.
         repo.assignRole(userId, role.name(), role == Role.ADMIN ? null : branchId, actorId);
@@ -121,12 +124,16 @@ public class AdministrationService {
     @Transactional
     public void disableStaff(UUID actorId, boolean actorManagesUsers, UUID branchId, UUID targetId, String requestId) {
         if (actorId.equals(targetId)) throw ApiException.conflict("You cannot disable your own account");
+        repo.lockUser(targetId);
         List<String> roles = repo.activeRolesInBranch(targetId, branchId);
         if (roles.isEmpty()) throw ApiException.notFound("Staff member not found in this branch");
 
         if (roles.contains(Role.ADMIN.name())) {
             if (!actorManagesUsers) throw ApiException.forbidden("Only Admin can disable Admin accounts");
             if (repo.countActiveAdmins() <= 1) throw ApiException.conflict("Cannot disable the last active Admin");
+        }
+        if (roles.contains(Role.MANAGER.name()) && !actorManagesUsers) {
+            throw ApiException.forbidden("Only Admin can remove Manager access");
         }
         repo.deactivateBranchAssignments(targetId, branchId, actorId);
         audit(actorId, branchId, "staff.disabled", targetId.toString(), requestId, Map.of("roles", roles));
@@ -140,6 +147,7 @@ public class AdministrationService {
         if (role == Role.CUSTOMER) throw ApiException.badRequest("Customers self-register; staff roles only");
         if (role == Role.ADMIN) throw ApiException.forbidden("Admin accounts are not assigned from here");
         if (role == Role.MANAGER && !actorManagesUsers) throw ApiException.forbidden("Only Admin can promote someone to Manager");
+        repo.lockUser(targetId);
         List<String> roles = repo.activeRolesInBranch(targetId, branchId);
         if (roles.isEmpty()) throw ApiException.notFound("Staff member not found in this branch");
         if (roles.contains(Role.ADMIN.name())) throw ApiException.forbidden("Admin accounts cannot be changed here");
@@ -148,6 +156,74 @@ public class AdministrationService {
         repo.deactivateBranchAssignments(targetId, branchId, actorId);
         repo.assignRole(targetId, role.name(), branchId, actorId);
         audit(actorId, branchId, "staff.role_changed", targetId.toString(), requestId, Map.of("from", roles, "to", role.name()));
+    }
+
+    @Transactional
+    public void updateStaffProfile(UUID actorId, UUID branchId, UUID userId,
+                                   String fullName, String email, String phone, String roleCode, String requestId) {
+        repo.lockUser(userId);
+        if (repo.activeRolesInBranch(userId, branchId).isEmpty()) {
+            throw ApiException.notFound("Staff member not found in this branch");
+        }
+        if (actorId.equals(userId) || repo.hasActiveRole(userId, Role.ADMIN.name())
+                || repo.hasActiveRole(userId, Role.MANAGER.name())) {
+            throw ApiException.forbidden("This account cannot be edited from the outlet staff list");
+        }
+        Role role = parseRole(roleCode);
+        if (role == Role.MANAGER) throw ApiException.forbidden("Manage Manager assignments from the Managers page");
+        changeStaffRole(actorId, true, branchId, userId, role.name(), requestId);
+        try {
+            repo.updateStaffProfile(userId, fullName.trim(), email.trim().toLowerCase(java.util.Locale.ROOT), phone.trim());
+        } catch (DuplicateKeyException e) {
+            throw ApiException.conflict("Another account already uses this email or phone number");
+        }
+        audit(actorId, branchId, "staff.profile_updated", userId.toString(), requestId, Map.of());
+    }
+
+    public record ManagerView(UUID userId, String fullName, String email, String status, List<UUID> branchIds) {}
+
+    public List<ManagerView> managers(UUID restaurantId) {
+        return repo.managers(restaurantId);
+    }
+
+    @Transactional
+    public StaffCreated createManager(UUID actorId, UUID restaurantId, List<UUID> branchIds,
+                                      String email, String phone, String fullName, String password, String requestId) {
+        var branches = new LinkedHashSet<>(branchIds);
+        if (branches.isEmpty()) throw ApiException.badRequest("Select at least one active outlet");
+        validateOutlets(restaurantId, branches);
+        UUID first = branches.iterator().next();
+        var created = createStaff(actorId, true, first, email, phone, fullName, password, "MANAGER", requestId);
+        updateManagerAssignments(actorId, restaurantId, created.userId(), branchIds, requestId);
+        return created;
+    }
+
+    @Transactional
+    public void updateManagerAssignments(UUID actorId, UUID restaurantId, UUID userId,
+                                         List<UUID> branchIds, String requestId) {
+        var desired = new LinkedHashSet<>(branchIds);
+        validateOutlets(restaurantId, desired);
+        repo.lockUser(userId);
+        var manager = repo.managers(restaurantId).stream().filter(row -> row.userId().equals(userId))
+                .findFirst().orElseThrow(() -> ApiException.notFound("Manager not found"));
+        for (UUID current : manager.branchIds()) {
+            if (!desired.contains(current)) {
+                repo.setManagerAssignment(userId, current, actorId, false);
+                audit(actorId, current, "manager.assignment.removed", userId.toString(), requestId, Map.of());
+            }
+        }
+        for (UUID branchId : desired) {
+            if (!manager.branchIds().contains(branchId)) {
+                repo.setManagerAssignment(userId, branchId, actorId, true);
+                audit(actorId, branchId, "manager.assignment.added", userId.toString(), requestId, Map.of());
+            }
+        }
+    }
+
+    private void validateOutlets(UUID restaurantId, Set<UUID> branchIds) {
+        if (!repo.activeOutlets(restaurantId).containsAll(branchIds)) {
+            throw ApiException.badRequest("Select active outlets belonging to this restaurant");
+        }
     }
 
     private static Role parseRole(String code) {

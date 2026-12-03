@@ -28,6 +28,9 @@ export default function Dashboard() {
   }
   if (status !== 'authenticated') return <Navigate to="/login" replace />
   const match = BY_ROLE.find(([role]) => roles.includes(role))
+  if (roles.length === 0) {
+    return <p className={`px-6 py-20 text-center ${BRAND.theme.textMuted}`}>Your account has no active role or outlet assignment.</p>
+  }
   const View = match ? match[1] : CustomerDashboard
-  return <View key={branchId || 'default'} />
+  return <View key={View === AdminDashboard ? 'admin' : branchId || 'default'} />
 }

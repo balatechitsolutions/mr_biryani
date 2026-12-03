@@ -109,6 +109,17 @@ class AuthorizationIntegrationTest {
     }
 
     @Test
+    void customerCanStillSeeTableAvailabilityForReservations() throws Exception {
+        String customer = staffWithRole("CUSTOMER", null);
+        UUID hsr = UUID.fromString("10000000-0000-4000-8000-000000000011");
+        mvc.perform(get("/api/v1/branches/" + hsr + "/tables").header("Authorization", "Bearer " + customer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].is_slot_reserved").isBoolean())
+                .andExpect(jsonPath("$.data[0].reservation_guest").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.data[0].waiter_user_id").doesNotHaveJsonPath());
+    }
+
+    @Test
     void roleWithoutStaffReadIsDeniedEvenInItsBranch() throws Exception {
         // Captain has no staff-account access (docs/rbac.md section 4).
         String captain = staffWithRole("CAPTAIN", mainBranch);

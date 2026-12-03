@@ -174,10 +174,10 @@ export default function Sidebar() {
               <NavLink to="/dashboard" className={navItemClass}>
                 <span className="flex items-center gap-3">
                   <LayoutDashboard size={18} />
-                  <span>Staff Dashboard</span>
+                  <span>{roles.includes('ADMIN') ? 'Admin Console' : 'Staff Dashboard'}</span>
                 </span>
                 <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${t.badgePill}`}>
-                  Staff
+                  {roles.includes('ADMIN') ? 'Admin' : 'Staff'}
                 </span>
               </NavLink>
 
@@ -185,7 +185,7 @@ export default function Sidebar() {
                 <NavLink to="/admin" className={navItemClass}>
                   <span className="flex items-center gap-3">
                     <ShieldAlert size={18} />
-                    <span>Admin Console</span>
+                    <span>Roles &amp; Permissions</span>
                   </span>
                 </NavLink>
               )}

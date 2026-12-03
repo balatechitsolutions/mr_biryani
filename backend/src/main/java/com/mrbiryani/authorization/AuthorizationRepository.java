@@ -14,7 +14,7 @@ public class AuthorizationRepository {
 
     public record RoleView(String code, String name, List<String> permissions) {}
 
-    public record StaffView(UUID userId, String fullName, String email, String role) {}
+    public record StaffView(UUID userId, String fullName, String email, String role, String phone) {}
 
     private final JdbcClient jdbc;
 
@@ -28,10 +28,32 @@ public class AuthorizationRepository {
      * The branch itself must be ACTIVE.
      */
     public boolean hasBranchAccess(UUID userId, UUID branchId) {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM user_roles ur JOIN branches b ON b.id = :branch "
-                + "WHERE ur.user_id = :user AND ur.is_active AND b.status = 'ACTIVE' "
-                + "AND (ur.branch_id IS NULL OR ur.branch_id = :branch))")
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM user_roles ur JOIN branches b ON b.id = :branch JOIN roles r ON r.id = ur.role_id JOIN users u ON u.id = ur.user_id "
+                + "WHERE ur.user_id = :user AND ur.is_active AND b.status = 'ACTIVE' AND u.status = 'ACTIVE' "
+                + "AND ((ur.branch_id IS NULL AND r.code = 'ADMIN') OR ur.branch_id = :branch))")
                 .param("user", userId).param("branch", branchId).query(Boolean.class).single();
+    }
+
+    private static final String BRANCH_PERMISSIONS = """
+            FROM user_roles ur
+            JOIN branches b ON b.id = :branch AND b.status = 'ACTIVE'
+            JOIN users u ON u.id = ur.user_id AND u.status = 'ACTIVE'
+            JOIN roles r ON r.id = ur.role_id
+            JOIN role_permissions rp ON rp.role_id = r.id
+            JOIN permissions p ON p.id = rp.permission_id
+            WHERE ur.user_id = :user AND ur.is_active
+            AND ((ur.branch_id IS NULL AND r.code = 'ADMIN') OR ur.branch_id = :branch)
+            """;
+
+    public boolean hasBranchPermission(UUID userId, UUID branchId, String... permissions) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 " + BRANCH_PERMISSIONS + " AND p.key IN (:permissions))")
+                .param("user", userId).param("branch", branchId)
+                .param("permissions", List.of(permissions)).query(Boolean.class).single();
+    }
+
+    public List<String> branchPermissions(UUID userId, UUID branchId) {
+        return jdbc.sql("SELECT DISTINCT p.key " + BRANCH_PERMISSIONS + " ORDER BY p.key")
+                .param("user", userId).param("branch", branchId).query(String.class).list();
     }
 
     public List<RoleView> listRoles() {
@@ -52,13 +74,13 @@ public class AuthorizationRepository {
     }
 
     public List<StaffView> listBranchStaff(UUID branchId) {
-        return jdbc.sql("SELECT u.id AS id, u.full_name AS name, u.email AS email, r.code AS role "
+        return jdbc.sql("SELECT u.id AS id, u.full_name AS name, u.email AS email, r.code AS role, u.phone "
                 + "FROM user_roles ur JOIN users u ON u.id = ur.user_id JOIN roles r ON r.id = ur.role_id "
                 + "WHERE ur.branch_id = :branch AND ur.is_active AND u.status = 'ACTIVE' "
                 + "ORDER BY u.full_name, r.code")
                 .param("branch", branchId)
                 .query((rs, i) -> new StaffView(rs.getObject("id", UUID.class), rs.getString("name"),
-                        rs.getString("email"), rs.getString("role")))
+                        rs.getString("email"), rs.getString("role"), rs.getString("phone")))
                 .list();
     }
 }

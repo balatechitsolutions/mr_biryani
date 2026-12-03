@@ -228,6 +228,51 @@ class OperationsIntegrationTest {
     }
 
     @Test
+    void expenseHistoryShowsDecisionsAndStaysWithinTheAssignedOutlet() throws Exception {
+        String manager = staff("MANAGER", mainBranch);
+        String admin = admin();
+        String expenses = "/api/v1/branches/" + mainBranch + "/expenses";
+        String otherHistory = "/api/v1/branches/" + northBranch + "/expenses/history";
+        String history = expenses + "/history";
+        String approved = createTrackedExpense(expenses, manager, "Gas refill");
+        String rejected = createTrackedExpense(expenses, manager, "Duplicate receipt");
+
+        mvc.perform(withAuth(get(history), manager)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.id=='" + approved + "')].status",
+                        org.hamcrest.Matchers.hasItem("PENDING")));
+        mvc.perform(withAuth(get(otherHistory), manager)).andExpect(status().isNotFound());
+        mvc.perform(withAuth(get(history), staff("WAITER", mainBranch))).andExpect(status().isForbidden());
+
+        mvc.perform(withAuth(post(expenses + "/" + approved + "/decision"), admin)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"approve":true}
+                        """)).andExpect(status().isOk());
+        mvc.perform(withAuth(post(expenses + "/" + rejected + "/decision"), admin)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"approve":false}
+                        """)).andExpect(status().isOk());
+
+        String approvedRow = "$.data[?(@.id=='" + approved + "')]";
+        mvc.perform(withAuth(get(history), admin)).andExpect(status().isOk())
+                .andExpect(jsonPath(approvedRow + ".status", org.hamcrest.Matchers.hasItem("APPROVED")))
+                .andExpect(jsonPath(approvedRow + ".submitted_by_name", org.hamcrest.Matchers.hasItem("Staff Member")))
+                .andExpect(jsonPath(approvedRow + ".created_at").isNotEmpty())
+                .andExpect(jsonPath(approvedRow + ".decided_by_name").isNotEmpty())
+                .andExpect(jsonPath(approvedRow + ".decided_at").isNotEmpty())
+                .andExpect(jsonPath("$.data[?(@.id=='" + rejected + "')].status",
+                        org.hamcrest.Matchers.hasItem("REJECTED")));
+        mvc.perform(withAuth(get(otherHistory), admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isEmpty());
+    }
+
+    private String createTrackedExpense(String path, String token, String description) throws Exception {
+        var response = mvc.perform(withAuth(post(path), token).contentType(MediaType.APPLICATION_JSON).content("""
+                {"category":"Utilities","amount":1500,"description":"%s"}
+                """.formatted(description))).andExpect(status().isCreated()).andReturn();
+        return JsonPath.read(response.getResponse().getContentAsString(), "$.data.id");
+    }
+
+    @Test
     void salesReportCountsPaidBillsAndNetsApprovedRefunds() throws Exception {
         String manager = staff("MANAGER", mainBranch);
         LocalDate today = LocalDate.now();

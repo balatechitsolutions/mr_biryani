@@ -175,7 +175,7 @@ Implemented (step 12) with STOMP over WebSocket at `/ws` (in-process broker, no 
 - **Connect:** the STOMP `CONNECT` frame carries `Authorization: Bearer <access token>`. The same checks as REST apply (account active, auth version, session live).
 - **Subscribe:** `/topic/branches/{branchId}/kitchen` needs `kitchen.orders.read`, and `/topic/branches/{branchId}/orders` needs `orders.read`. Both also need an assignment to that branch. Anything else is refused.
 - **Events:** each order placed or status change publishes `{type, branchId, orderId, status, at}` after the database commit, so clients never see an event for a change that was rolled back. Messages carry no customer details. Clients re-fetch the order over REST.
-- **Known limitation:** a permission revoked while connected stops new subscriptions, but existing subscriptions stay open until the client reconnects.
+- Outlet assignment and topic permissions are checked on subscribe and before delivery, including for existing subscriptions.
 - **Not yet:** kitchen-ticket screens and push notifications to phones.
 
 ## Payment provider strategy

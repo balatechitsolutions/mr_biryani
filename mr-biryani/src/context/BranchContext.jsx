@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import BRAND from '../config/brand'
 import { ApiError } from '../api/client'
-import { branchApi, floorApi, managerApi, ordersApi, receptionApi } from '../api/staff'
+import { branchApi } from '../api/staff'
 import { useAuth } from '../auth/AuthContext'
 import { clearCart, getCartBranch, setCartBranch } from '../utils/cart'
 
@@ -39,96 +39,59 @@ function enrichBranch(branch) {
   return details ? { ...details, ...branch } : branch
 }
 
-async function probeStaffBranchAccess(branchList, hasPermission) {
-  const probeFn = hasPermission('tables.read')
-    ? (id) => floorApi.tables(id)
-    : hasPermission('orders.read')
-      ? (id) => ordersApi.list(id)
-      : hasPermission('billing.read')
-        ? (id) => ordersApi.bills(id)
-        : hasPermission('reservations.read')
-          ? (id) => receptionApi.day(id, new Date().toISOString().slice(0, 10))
-          : hasPermission('inventory.read')
-            ? (id) => managerApi.inventory(id)
-            : hasPermission('expenses.read')
-              ? (id) => managerApi.expenses(id)
-              : null
-
-  if (!probeFn) return branchList
-
-  const checks = await Promise.all(
-    branchList.map(async (branch) => {
-      try {
-        await probeFn(branch.id)
-        return { branch, allowed: true, networkError: false }
-      } catch (err) {
-        if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
-          return { branch, allowed: false, networkError: false }
-        }
-        return { branch, allowed: true, networkError: true }
-      }
-    })
-  )
-
-  const allowed = checks.filter((c) => c.allowed).map((c) => c.branch)
-  return allowed.length > 0 ? allowed : branchList
-}
-
 export function BranchProvider({ children }) {
-  const { status, user, isStaff, hasPermission } = useAuth()
+  const { status, user, isStaff } = useAuth()
   const [branches, setBranches] = useState([])
   const [accessibleBranches, setAccessibleBranches] = useState([])
-  const [deniedBranchIds, setDeniedBranchIds] = useState([])
+  const [loadedScope, setLoadedScope] = useState(null)
+  const requestVersion = useRef(0)
   const [branchId, setBranchId] = useState(() => readPersistedBranchId())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [branchNotice, setBranchNotice] = useState('')
   const [branchVersion, setBranchVersion] = useState(0)
 
-  const isGlobalAdmin = hasPermission('roles.manage') || hasPermission('users.manage')
+  const staffScope = status === 'authenticated' && isStaff
+  const scope = staffScope ? user?.id : status
+
+  const applyAccessibleBranches = useCallback((permitted) => {
+    setAccessibleBranches(permitted)
+    setLoadedScope(scope)
+    setBranchId((current) => {
+      const persisted = current || readPersistedBranchId()
+      const valid = permitted.find((branch) => branch.id === persisted)?.id ?? permitted[0]?.id ?? ''
+      persistBranchId(valid)
+      if (valid && !getCartBranch()) setCartBranch(valid)
+      return valid
+    })
+  }, [scope])
 
   const refreshBranches = useCallback(async () => {
+    const version = ++requestVersion.current
     setLoading(true)
     setError('')
     try {
-      const raw = await branchApi.list()
+      const [raw, access] = await Promise.all([
+        branchApi.list(),
+        staffScope ? branchApi.accessible() : Promise.resolve(null),
+      ])
+      if (version !== requestVersion.current) return
       const list = Array.isArray(raw) ? raw.map(enrichBranch) : []
       setBranches(list)
-
-      let permitted = list
-      if (status === 'authenticated' && isStaff && !isGlobalAdmin && list.length > 1) {
-        permitted = await probeStaffBranchAccess(list, hasPermission)
-      }
-      setAccessibleBranches(permitted)
-      setDeniedBranchIds([])
-
-      setBranchId((current) => {
-        const persisted = current || readPersistedBranchId()
-        const valid =
-          permitted.length === 1
-            ? permitted[0].id
-            : permitted.some((b) => b.id === persisted)
-              ? persisted
-              : permitted[0]?.id || ''
-        persistBranchId(valid)
-        if (valid && !getCartBranch()) {
-          setCartBranch(valid)
-        }
-        return valid
-      })
+      applyAccessibleBranches(access ? access.map(enrichBranch) : list)
     } catch (err) {
+      if (version !== requestVersion.current) return
       setBranches([])
-      setAccessibleBranches([])
-      setBranchId('')
+      applyAccessibleBranches([])
       setError(
         err instanceof ApiError
           ? err.message
           : 'Could not load physical shop locations from the server.'
       )
     } finally {
-      setLoading(false)
+      if (version === requestVersion.current) setLoading(false)
     }
-  }, [status, isStaff, isGlobalAdmin, hasPermission])
+  }, [staffScope, applyAccessibleBranches])
 
   useEffect(() => {
     if (status === 'loading') return
@@ -138,13 +101,14 @@ export function BranchProvider({ children }) {
     })
     return () => {
       active = false
+      requestVersion.current += 1
     }
-  }, [status, user?.id, refreshBranches])
+  }, [status, refreshBranches])
 
-  const visibleBranches = useMemo(() => {
-    const filtered = accessibleBranches.filter((b) => !deniedBranchIds.includes(b.id))
-    return filtered.length > 0 ? filtered : accessibleBranches
-  }, [accessibleBranches, deniedBranchIds])
+  const visibleBranches = useMemo(
+    () => loadedScope === scope ? accessibleBranches : [],
+    [loadedScope, scope, accessibleBranches]
+  )
 
   const selectBranch = useCallback(
     (nextId, { silent = false } = {}) => {
@@ -176,33 +140,34 @@ export function BranchProvider({ children }) {
   )
 
   const reportBranchDenied = useCallback(
-    (deniedId) => {
-      if (!deniedId) return
-      setDeniedBranchIds((prev) => (prev.includes(deniedId) ? prev : [...prev, deniedId]))
-      const fallback = accessibleBranches.find((b) => b.id !== deniedId && !deniedBranchIds.includes(b.id))
-      if (fallback) {
-        selectBranch(fallback.id, { silent: true })
-        setError(`You are not assigned to the selected shop. Switched to ${fallback.name}.`)
-      } else {
-        setError('You do not have access to this physical shop.')
+    async (deniedId) => {
+      if (!deniedId || !staffScope) return
+      const version = requestVersion.current
+      try {
+        const allowed = await branchApi.accessible()
+        if (version !== requestVersion.current) return
+        const branch = allowed.find((item) => item.id === deniedId)
+        const previous = visibleBranches.find((item) => item.id === deniedId)
+        if (branch && previous && branch.permissions.join() === previous.permissions.join()) return
+        applyAccessibleBranches(allowed.map(enrichBranch))
+        if (!branch) setError('Your outlet access has changed.')
+      } catch {
+        // Retain the existing selection when the access check itself is unavailable.
       }
     },
-    [accessibleBranches, deniedBranchIds, selectBranch]
+    [staffScope, visibleBranches, applyAccessibleBranches]
   )
 
-  const selectedBranch = useMemo(
-    () => visibleBranches.find((b) => b.id === branchId) || branches.find((b) => b.id === branchId) || null,
-    [visibleBranches, branches, branchId]
-  )
+  const selectedBranch = visibleBranches.find((b) => b.id === branchId) || null
 
   const value = useMemo(
     () => ({
       branches,
       accessibleBranches: visibleBranches,
-      branchId,
+      branchId: selectedBranch?.id || '',
       selectedBranch,
       hasMultipleBranches: visibleBranches.length > 1,
-      loading,
+      loading: loading || loadedScope !== scope,
       error,
       branchNotice,
       clearBranchNotice: () => setBranchNotice(''),
@@ -214,9 +179,10 @@ export function BranchProvider({ children }) {
     [
       branches,
       visibleBranches,
-      branchId,
       selectedBranch,
       loading,
+      loadedScope,
+      scope,
       error,
       branchNotice,
       branchVersion,
